@@ -100,11 +100,11 @@ legend { padding: 0; margin-bottom: 12px; color: var(--color-brand); font-weight
   color: var(--color-purple);
 }
 
-.ingredient-option:has(input:checked){
+/* .ingredient-option:has(input:checked){
     border-color: var(--color-purple);
     background: var(--color-purple);
     color: #fff;
-}
+} */
 
 .ingredient-option input {
   width: 20px;
