@@ -5,9 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>あるものごはん</title>
   <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <h1>あるものごはん</h1>
-  <script src="app.js"></script>
+  <header class="site-header">
+    <div class="header-inner">
+      <span class="brand-icon" aria-hidden="true">🍳</span>
+      <h1>あるものごはん</h1>
+    </div>
+  </header>
+  
+  <main class="layout">
+    <section class="panel" aria-labelledby="ingredient-heading">
+      <h2 id="ingredient-heading">今、冷蔵庫にある食材は？</h2>
+      <form id="ingredient-form" autocomplete="off">
+        <fieldset>
+          <legend>チェックで食材を選択</legend>
+          <div id="ingredient-list" class="ingredient-grid"></div>
+        </fieldset>
+        <div class="form-actions">
+          <button class="search-button" type="submit">
+            <span aria-hidden="true">🔍</span> 献立を提案する
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="recipe-heading">
+      <h2 id="recipe-heading">献立の提案結果</h2>
+      <div id="recipe-results" class="recipe-results" aria-live="polite" aria-atomic="true"></div>
+    </section>
+    <noscript>このアプリを利用するにはJavaScriptを有効にしてください。</noscript>
+  </main>
+
+  <template id="ingredient-template">
+    <label class="ingredient-option">
+      <input type="checkbox" name="ingredient" autocomplete="off">
+      <span></span>
+    </label>
+  </template>
+  <template id="recipe-template">
+    <article class="recipe-card">
+      <h3 class="recipe-name"></h3>
+      <p class="recipe-ingredients"></p>
+    </article>
+  </template>
 </body>
 </html>
