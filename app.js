@@ -28,7 +28,6 @@ function searchRecipes(selectedIngredients) {
   }
 
   return recipes.filter(recipe =>
-    recipe.ingredients.length === selected.size &&
     recipe.ingredients.every(ingredient => selected.has(ingredient))
   );
 }
