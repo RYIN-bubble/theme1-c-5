@@ -30,6 +30,7 @@ function searchRecipes(selectedIngredients) {
   return recipes.filter(recipe =>
     recipe.ingredients.every(ingredient => selected.has(ingredient))
   );
+  
 }
 
 function getSelectedIngredients() {
