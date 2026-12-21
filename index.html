@@ -20,7 +20,7 @@
       <h2 id="ingredient-heading">今、冷蔵庫にある食材は？</h2>
       <form id="ingredient-form" autocomplete="off">
         <fieldset>
-          <legend>チェックで食材を選択</legend>
+          <legend>チェックで食材を選択<span class="stock-heading">残量</span></legend>
           <div id="ingredient-list" class="ingredient-grid"></div>
         </fieldset>
         <div class="form-actions">
@@ -41,7 +41,8 @@
   <template id="ingredient-template">
     <label class="ingredient-option">
       <input type="checkbox" name="ingredient" autocomplete="off">
-      <span></span>
+      <span class="ingredient-name"></span>
+      <span class="ingredient-quantity"></span>
     </label>
   </template>
   <template id="recipe-template">

@@ -1,7 +1,13 @@
 'use strict';
 
 // 1. データ定義：食材名は重複させず、献立は登録済み食材のみを使う。
-const ingredients = ['豚肉', 'キャベツ', '卵', '玉ねぎ', 'もやし'];
+const ingredients = [
+  { name: '豚肉', quantity: 200, unit: 'g' },
+  { name: 'キャベツ', quantity: 0.5, unit: '玉' },
+  { name: '卵', quantity: 6, unit: '個' },
+  { name: '玉ねぎ', quantity: 2, unit: '個' },
+  { name: 'もやし', quantity: 1, unit: '袋' }
+];
 
 const recipes = [
   { name: '豚肉とキャベツ炒め', ingredients: ['豚肉', 'キャベツ'] },
@@ -44,9 +50,11 @@ function renderIngredients() {
   for (const ingredient of ingredients) {
     const item = ingredientTemplate.content.cloneNode(true);
     const checkbox = item.querySelector('input');
-    checkbox.value = ingredient;
+    checkbox.value = ingredient.name;
     checkbox.checked = false;
-    item.querySelector('span').textContent = ingredient;
+    item.querySelector('.ingredient-name').textContent = ingredient.name;
+    item.querySelector('.ingredient-quantity').textContent =
+      `${ingredient.quantity}${ingredient.unit}`;
     fragment.append(item);
   }
 
