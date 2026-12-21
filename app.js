@@ -43,6 +43,34 @@ function getSelectedIngredients() {
   return new FormData(ingredientForm).getAll('ingredient');
 }
 
+const detailsDialog = document.getElementById('details-dialog');
+const detailsForm = document.getElementById('details-form');
+const detailsTitle = document.getElementById('details-title');
+
+function openDetails(ingredient, quantityLabel) {
+  detailsTitle.textContent = ingredient.name + 'の詳細';
+  const fields = detailsForm.elements;
+  fields.amount.value = ingredient.quantity === null ? '' : quantityLabel.textContent;
+  fields.bestBefore.value = ingredient.bestBefore ?? '';
+  fields.useBy.value = ingredient.useBy ?? '';
+  fields.purchasedOn.value = ingredient.purchasedOn ?? '';
+
+  detailsForm.onsubmit = event => {
+    event.preventDefault();
+    // 残量は単位を含めて自由に入力できる。
+    ingredient.quantity = fields.amount.value.trim() || null;
+    ingredient.unit = '';
+    ingredient.bestBefore = fields.bestBefore.value;
+    ingredient.useBy = fields.useBy.value;
+    ingredient.purchasedOn = fields.purchasedOn.value;
+    quantityLabel.textContent = ingredient.quantity ?? '未設定';
+    detailsDialog.close();
+  };
+  detailsDialog.showModal();
+}
+
+document.getElementById('cancel-details').addEventListener('click', () => detailsDialog.close());
+
 // 4. 表示処理：テンプレートから要素を生成し、一括でDOMを更新する。
 function renderIngredients() {
   const fragment = document.createDocumentFragment();
@@ -52,6 +80,10 @@ function renderIngredients() {
     const checkbox = item.querySelector('input');
     checkbox.value = ingredient.name;
     checkbox.checked = false;
+    const detailsButton = item.querySelector('.details-button');
+    const quantityLabel = item.querySelector('.ingredient-quantity');
+    detailsButton.setAttribute('aria-label', ingredient.name + 'の詳細');
+    detailsButton.addEventListener('click', () => openDetails(ingredient, quantityLabel));
     item.querySelector('.ingredient-name').textContent = ingredient.name;
     item.querySelector('.ingredient-quantity').textContent =
       `${ingredient.quantity}${ingredient.unit}`;

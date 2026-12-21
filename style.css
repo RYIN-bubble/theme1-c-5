@@ -93,6 +93,13 @@ legend { width: 100%; padding: 0; margin-bottom: 12px; color: var(--color-brand)
   border-radius: var(--radius-card);
   background: var(--color-card);
   font-weight: 600;
+}
+.ingredient-choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
   cursor: pointer;
 }
 .ingredient-option:hover {
@@ -116,12 +123,13 @@ legend { width: 100%; padding: 0; margin-bottom: 12px; color: var(--color-brand)
   
 }
 .ingredient-name { overflow-wrap: anywhere; }
-.stock-heading { float: right; padding-right: 13px; }
+.stock-heading { float: right; padding-right: calc(1.8rem + 44px); }
 .ingredient-quantity {
   margin-left: auto;
   color: var(--color-brand);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  max-width: 42%;
+  overflow-wrap: anywhere;
 }
 .form-actions { border-top: 1px solid var(--color-border); margin-top: 24px; padding-top: 20px; }
 .search-button {
@@ -158,3 +166,40 @@ legend { width: 100%; padding: 0; margin-bottom: 12px; color: var(--color-brand)
   .layout { grid-template-columns: minmax(0, 1fr); padding: 24px 16px; gap: 20px; }
   .panel { padding: 20px; }
 }
+
+.details-button, .details-actions button {
+  border: 1px solid var(--color-purple);
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: var(--color-brand);
+  background: white;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.details-button:hover, .details-actions button:hover { background: #eee8fa; }
+#details-dialog {
+  width: min(390px, 92vw);
+  border: 0;
+  border-radius: var(--radius-panel);
+  padding: 24px;
+  color: var(--color-brand);
+  background: var(--color-panel);
+}
+#details-dialog::backdrop { background: rgb(34 25 47 / 45%); }
+#details-form { display: grid; gap: 14px; }
+#details-form h2 { font-size: 1.25rem; }
+#details-form label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
+#details-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: white;
+  color: var(--color-text);
+}
+.details-actions { display: flex; gap: 10px; margin-top: 6px; }
+.details-actions button { flex: 1; padding-block: 10px; }
+.details-actions button[type="submit"] { background: var(--color-brand); color: white; }
