@@ -20,7 +20,7 @@
       <h2 id="ingredient-heading">今、冷蔵庫にある食材は？</h2>
       <form id="ingredient-form" autocomplete="off">
         <fieldset>
-          <legend>チェックで食材を選択</legend>
+          <legend>チェックで食材を選択<span class="stock-heading">残量</span></legend>
           <div id="ingredient-list" class="ingredient-grid"></div>
         </fieldset>
         <div class="form-actions">
@@ -38,11 +38,30 @@
     <noscript>このアプリを利用するにはJavaScriptを有効にしてください。</noscript>
   </main>
 
+  <dialog id="details-dialog" aria-labelledby="details-title">
+    <form id="details-form">
+      <h2 id="details-title"></h2>
+      <label>残量<input type="text" name="amount" placeholder="例：200g、半玉" autofocus></label>
+      <label>賞味期限<input type="date" name="bestBefore"></label>
+      <label>消費期限<input type="date" name="useBy"></label>
+      <label>購入日<input type="date" name="purchasedOn"></label>
+      <div class="details-actions">
+        <button type="button" id="cancel-details">キャンセル</button>
+        <button type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
   <template id="ingredient-template">
-    <label class="ingredient-option">
-      <input type="checkbox" name="ingredient" autocomplete="off">
-      <span></span>
-    </label>
+    <div class="ingredient-option">
+      <label class="ingredient-choice">
+        <input type="checkbox" name="ingredient" autocomplete="off">
+        <span class="ingredient-name"></span>
+      </label>
+      <span class="ingredient-quantity"></span>
+      <button type="button" class="details-button">詳細</button>
+      <button type="button" class="delete-button">削除</button>
+    </div>
   </template>
   <template id="recipe-template">
     <article class="recipe-card">
