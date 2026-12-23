@@ -922,7 +922,8 @@ const recipeTemplate = document.getElementById('recipe-template');
 
 // 3. 検索処理：画面操作と分離し、食材の順序に依存しない判定を行う。
 function searchRecipes(selectedIngredients) {
-  const selected = new Set(selectedIngredients);
+  // チェックした食材と献立の材料を、食材名検索と同じルールで比較する。
+  const selected = new Set(selectedIngredients.map(normalizeIngredientName));
 
   // 未選択の場合は例外として全献立を返す。
   if (selected.size === 0) {
@@ -930,7 +931,7 @@ function searchRecipes(selectedIngredients) {
   }
 
   return recipes.filter(recipe =>
-    Object.keys(recipe.amounts).every(ingredient => selected.has(ingredient))
+    Object.keys(recipe.amounts).every(name => selected.has(normalizeIngredientName(name)))
   );
   
 }
