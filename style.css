@@ -245,6 +245,21 @@ legend {
   box-shadow: 0 0 0 3px #4caf5020;
 }
 
+#clear-selection {
+  float: right;
+  margin-top: 6px;
+  padding: 2px 6px;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--color-brand);
+  text-decoration: underline;
+  cursor: pointer;
+}
+#clear-selection:disabled { color: var(--color-muted); text-decoration: none; cursor: default; }
+.ingredient-search { display: flow-root; }
+
 #ingredient-search-status {
   margin: 8px 0;
   color: #777;

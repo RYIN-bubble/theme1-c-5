@@ -1316,6 +1316,25 @@ recipeForm.addEventListener('submit', event => {
   recipeDialog.close();
 });
 
+// 絞り込みで隠れているチェックも対象にし、人数や食材の検索語は維持する。
+const clearSelection = document.getElementById('clear-selection');
+function updateClearSelection() {
+  clearSelection.disabled = !ingredientList.querySelector('input:checked');
+}
+
+clearSelection.addEventListener('click', () => {
+  for (const input of ingredientList.querySelectorAll('input:checked')) {
+    input.checked = false;
+  }
+  ingredientList.dispatchEvent(new Event('change'));
+  document.getElementById('recipe-status').textContent = '';
+  renderRecipes(recipes);
+});
+
+ingredientList.addEventListener('change', updateClearSelection);
+new MutationObserver(updateClearSelection).observe(ingredientList, { childList: true });
+updateClearSelection();
+
 // 5. イベント処理：チェック変更時ではなく、ボタン押下時だけ検索する。
 function handleSearch(event) {
   document.getElementById('recipe-status').textContent = '';
