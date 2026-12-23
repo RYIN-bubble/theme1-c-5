@@ -115,7 +115,11 @@
 
   <template id="recipe-row-template">
     <div class="recipe-row">
-      <select aria-label="食材名" class="food"><option value="">食材選択</option></select>
+      <div class="food-search">
+        <input class="food" role="combobox" aria-label="食材名" aria-autocomplete="list"
+               aria-expanded="false" autocomplete="off" placeholder="食材を検索">
+        <ul class="food-options" role="listbox" aria-label="食材の候補" hidden></ul>
+      </div>
       <input aria-label="分量" class="amount" placeholder="例：1/2" disabled>
       <select aria-label="単位" class="unit" disabled><option value="">単位</option></select>
       <button type="button" aria-label="食材の行を削除" disabled>×</button>
