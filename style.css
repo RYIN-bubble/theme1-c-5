@@ -214,3 +214,35 @@ legend { width: 100%; padding: 0; margin-bottom: 12px; color: var(--color-brand)
 .details-actions { display: flex; gap: 10px; margin-top: 6px; }
 .details-actions button { flex: 1; padding-block: 10px; }
 .details-actions button[type="submit"] { background: var(--color-brand); color: white; }
+
+.ingredient-search {
+  margin-bottom: 16px;
+}
+
+#ingredient-search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: #333;
+  font-size: 16px;
+  outline: none;
+  transition: 0.2s;
+}
+
+#ingredient-search:focus {
+  border-color: #4caf50;
+  box-shadow: 0 0 0 3px #4caf5020;
+}
+
+#ingredient-search-status {
+  margin: 8px 0;
+  color: #777;
+  font-size: 13px;
+}
+
+.ingredient-option[hidden] {
+  display: none !important;
+}
