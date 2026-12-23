@@ -979,7 +979,7 @@ function validateIngredientName() {
   return false;
 }
 
-function openDetails(ingredient = null, quantityLabel = null) {
+function openDetails(ingredient = null, quantityLabel = null, onAdded = null) {
   const adding = ingredient === null;
   const fields = detailsForm.elements;
   detailsForm.reset();
@@ -989,7 +989,7 @@ function openDetails(ingredient = null, quantityLabel = null) {
   detailsTitle.textContent = adding ? '食材を追加' : ingredient.name + 'の詳細';
 
   if (adding) {
-    nameInput.value = ingredientSearch.value.trim();
+    nameInput.value = onAdded ? '' : ingredientSearch.value.trim();
   } else {
     fields.amount.value = ingredient.quantity === null ? '' : quantityLabel.textContent;
     fields.bestBefore.value = ingredient.bestBefore ?? '';
@@ -1010,7 +1010,9 @@ function openDetails(ingredient = null, quantityLabel = null) {
     };
 
     if (adding) {
-      addIngredient({ name: nameInput.value.trim(), ...details });
+      const newIngredient = { name: nameInput.value.trim(), ...details };
+      addIngredient(newIngredient);
+      onAdded?.(newIngredient);
     } else {
       Object.assign(ingredient, details);
       quantityLabel.textContent = ingredient.quantity ?? '未設定';
@@ -1108,8 +1110,8 @@ function renderRecipeDetails(card, recipe, servings) {
 
   const prefix = recipe.estimatedCalories ? '推定 約' : '';
   card.querySelector('.recipe-calories').textContent =
-    '1人分：' + prefix + recipe.kcalPerServing + ' kcal';
-  card.querySelector('.recipe-total-calories').textContent = servings > 1
+    recipe.kcalPerServing === null ? '未設定' : '1人分：' + prefix + recipe.kcalPerServing + ' kcal';
+  card.querySelector('.recipe-total-calories').textContent = servings > 1 && recipe.kcalPerServing !== null
     ? servings + '人分の合計：' + prefix + recipe.kcalPerServing * servings + ' kcal'
     : '';
 }
@@ -1139,7 +1141,7 @@ function renderRecipes(matchedRecipes) {
       card.querySelector('.recipe-name').textContent = recipe.name;
       card.querySelector('.recipe-ingredients').textContent =
         `必要な食材：${Object.keys(recipe.amounts).join('、')}`;
-      card.querySelector('.recipe-time').textContent = '約' + recipe.minutes + '分';
+      card.querySelector('.recipe-time').textContent = recipe.minutes === null ? '未設定' : '約' + recipe.minutes + '分';
       card.querySelector('.recipe-info h4').textContent = '主な材料と分量（目安）';
       fragment.append(card);
     }
@@ -1149,8 +1151,134 @@ function renderRecipes(matchedRecipes) {
   updateServings();
 }
 
+// 献立登録。最後の空行は、食材を選んだ時点で入力可能になる。
+const recipeDialog = document.getElementById('recipe-dialog');
+const recipeForm = document.getElementById('recipe-form');
+const recipeRows = document.getElementById('recipe-rows');
+const recipeError = document.getElementById('recipe-error');
+const rowTemplate = document.getElementById('recipe-row-template');
+const units = ['g', 'ml', '個', '本', '枚', '袋', '束', '玉', '株', '丁', '缶', '片',
+  '切れ', '杯', '房', 'パック', '合', 'cm', '大さじ', '小さじ', '適量'];
+
+function appendRecipeRow() {
+  const row = rowTemplate.content.firstElementChild.cloneNode(true);
+  const food = row.querySelector('.food');
+  const amount = row.querySelector('.amount');
+  const unit = row.querySelector('.unit');
+  const remove = row.querySelector('button');
+  for (const { name } of ingredients) food.add(new Option(name, name));
+  for (const label of units) unit.add(new Option(label, label));
+
+  food.addEventListener('change', () => {
+    food.options[0].disabled = true;
+    remove.disabled = false;
+    unit.disabled = false;
+    amount.disabled = unit.value === '適量';
+    if (row === recipeRows.lastElementChild) appendRecipeRow();
+    updateFoodChoices();
+  });
+  unit.addEventListener('change', () => {
+    amount.disabled = unit.value === '適量';
+    if (amount.disabled) amount.value = '';
+  });
+  remove.addEventListener('click', () => {
+    row.remove();
+    updateFoodChoices();
+    recipeError.textContent = '';
+  });
+  recipeRows.append(row);
+}
+
+function updateFoodChoices() {
+  const selects = [...recipeRows.querySelectorAll('.food')];
+  const chosen = new Set(selects.map(select => select.value));
+  for (const select of selects) {
+    for (const option of select.options) {
+      option.disabled = option.value !== select.value && chosen.has(option.value);
+    }
+  }
+}
+
+document.getElementById('add-recipe').addEventListener('click', () => {
+  recipeForm.reset();
+  recipeRows.replaceChildren();
+  recipeError.textContent = '';
+  appendRecipeRow();
+  recipeDialog.showModal();
+});
+
+document.getElementById('cancel-recipe').addEventListener('click', () => recipeDialog.close());
+document.getElementById('register-ingredient').addEventListener('click', () => {
+  openDetails(null, null, ingredient => {
+    for (const select of recipeRows.querySelectorAll('.food')) {
+      select.add(new Option(ingredient.name, ingredient.name), 1);
+    }
+  });
+});
+
+// 小数と分数を、既存の分量表示で使える数値に変換する。
+function parseAmount(text) {
+  const value = text.normalize('NFKC').trim();
+  if (/^\d+\s*\/\s*\d+$/.test(value)) {
+    const [top, bottom] = value.split('/').map(Number);
+    return top / bottom;
+  }
+  return /^(?:\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : NaN;
+}
+
+recipeForm.addEventListener('input', () => { recipeError.textContent = ''; });
+recipeForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = recipeForm.elements;
+  const name = fields.recipeName.value.trim();
+  if (!name) {
+    recipeError.textContent = '献立名を入力してください';
+    return;
+  }
+  if (recipes.some(recipe => normalizeIngredientName(recipe.name) === normalizeIngredientName(name))) {
+    recipeError.textContent = '同じ献立名が既に存在します';
+    return;
+  }
+
+  const amounts = Object.create(null);
+  for (const row of recipeRows.children) {
+    const food = row.querySelector('.food').value;
+    if (!food) continue;
+    const unit = row.querySelector('.unit').value;
+    if (!unit) {
+      recipeError.textContent = food + 'の単位を選択してください';
+      return;
+    }
+    const amount = parseAmount(row.querySelector('.amount').value);
+    if (unit !== '適量' && (!Number.isFinite(amount) || amount <= 0)) {
+      recipeError.textContent = food + 'の分量を正の数または分数で入力してください';
+      return;
+    }
+    amounts[food] = unit === '適量' ? null : [amount, unit];
+  }
+  if (!Object.keys(amounts).length) {
+    recipeError.textContent = '食材を1つ以上追加してください';
+    return;
+  }
+
+  const recipe = {
+    name,
+    amounts,
+    kcalPerServing: fields.calories.value === '' ? null : fields.calories.valueAsNumber,
+    minutes: fields.minutes.value === '' ? null : fields.minutes.valueAsNumber
+  };
+  recipes.unshift(recipe);
+  const matches = searchRecipes(getSelectedIngredients());
+  renderRecipes(matches);
+  document.getElementById('recipe-status').textContent = matches.includes(recipe)
+    ? name + 'を追加しました。'
+    : name + 'を追加しました。現在の食材の選択条件には一致しません。';
+  recipeDialog.close();
+});
+
 // 5. イベント処理：チェック変更時ではなく、ボタン押下時だけ検索する。
 function handleSearch(event) {
+  document.getElementById('recipe-status').textContent = '';
   event.preventDefault();
   renderRecipes(searchRecipes(getSelectedIngredients()));
 }
