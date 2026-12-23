@@ -980,7 +980,7 @@ function validateIngredientName() {
   return false;
 }
 
-function openDetails(ingredient = null, quantityLabel = null, onAdded = null) {
+function openDetails(ingredient = null, quantityLabel = null) {
   const adding = ingredient === null;
   const fields = detailsForm.elements;
   detailsForm.reset();
@@ -990,7 +990,7 @@ function openDetails(ingredient = null, quantityLabel = null, onAdded = null) {
   detailsTitle.textContent = adding ? '食材を追加' : ingredient.name + 'の詳細';
 
   if (adding) {
-    nameInput.value = onAdded ? '' : ingredientSearch.value.trim();
+    nameInput.value = recipeDialog.open ? '' : ingredientSearch.value.trim();
   } else {
     fields.amount.value = ingredient.quantity === null ? '' : quantityLabel.textContent;
     fields.bestBefore.value = ingredient.bestBefore ?? '';
@@ -1013,7 +1013,6 @@ function openDetails(ingredient = null, quantityLabel = null, onAdded = null) {
     if (adding) {
       const newIngredient = { name: nameInput.value.trim(), ...details };
       addIngredient(newIngredient);
-      onAdded?.(newIngredient);
     } else {
       Object.assign(ingredient, details);
       quantityLabel.textContent = ingredient.quantity ?? '未設定';
@@ -1212,23 +1211,124 @@ const units = ['g', 'ml', '個', '本', '枚', '袋', '束', '玉', '株', '丁'
 
 let editingRecipe = null;
 
+// 入力中の検索語と確定した食材名（data-selected）を区別する。
+let foodListId = 0;
+function setupFoodSearch(row) {
+  const input = row.querySelector('.food');
+  const list = row.querySelector('.food-options');
+  list.id = 'food-list-' + (++foodListId);
+  input.setAttribute('aria-controls', list.id);
+  let active = -1;
+
+  function close() {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    active = -1;
+  }
+
+  function choose(name) {
+    input.value = name;
+    input.dataset.selected = name;
+    close();
+    if (input.hasAttribute('aria-invalid')) clearRecipeError();
+    row.querySelector('button').disabled = false;
+    row.querySelector('.unit').disabled = false;
+    row.querySelector('.amount').disabled = row.querySelector('.unit').value === '適量';
+    if (row === recipeRows.lastElementChild) appendRecipeRow();
+  }
+
+  function showOptions() {
+    const keyword = input.value === input.dataset.selected ? '' : normalizeIngredientName(input.value);
+    const used = new Set();
+    for (const other of recipeRows.querySelectorAll('.food')) {
+      if (other !== input && other.dataset.selected) {
+        used.add(normalizeIngredientName(other.dataset.selected));
+      }
+    }
+
+    close();
+    list.replaceChildren();
+    for (const { name } of ingredients) {
+      const key = normalizeIngredientName(name);
+      if (used.has(key) || !key.includes(keyword)) continue;
+
+      const option = document.createElement('li');
+      option.id = list.id + '-' + list.childElementCount;
+      option.setAttribute('role', 'option');
+      option.textContent = name;
+      list.append(option);
+    }
+    if (!list.childElementCount) {
+      const empty = document.createElement('li');
+      empty.setAttribute('role', 'option');
+      empty.setAttribute('aria-disabled', 'true');
+      empty.textContent = '該当する食材がありません';
+      list.append(empty);
+    }
+
+    list.hidden = false;
+    list.scrollTop = 0;
+    input.setAttribute('aria-expanded', 'true');
+    const rect = input.getBoundingClientRect();
+    const dialog = recipeDialog.getBoundingClientRect();
+    list.classList.toggle('above', dialog.bottom - rect.bottom < 180 && rect.top - dialog.top > dialog.bottom - rect.bottom);
+  }
+
+  input.addEventListener('focus', () => {
+    input.select();
+    if (!input.hasAttribute('aria-invalid')) showOptions();
+  });
+  input.addEventListener('click', () => {
+    if (list.hidden) showOptions();
+    if (input.value === input.dataset.selected) input.select();
+  });
+  input.addEventListener('input', showOptions);
+  input.addEventListener('blur', close);
+  // 候補のクリックが完了するまで入力欄にフォーカスを残す。
+  list.addEventListener('mousedown', event => event.preventDefault());
+  list.addEventListener('click', event => {
+    const option = event.target.closest('li:not([aria-disabled])');
+    if (option) choose(option.textContent);
+  });
+
+  input.addEventListener('keydown', event => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      input.value = input.dataset.selected || '';
+      close();
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!list.hidden && (active >= 0 || list.childElementCount === 1) && !list.firstElementChild.hasAttribute('aria-disabled')) {
+        choose(list.children[Math.max(0, active)].textContent);
+      }
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    if (list.hidden) showOptions();
+    if (list.firstElementChild.hasAttribute('aria-disabled')) return;
+    const count = list.childElementCount;
+    if (active >= 0) list.children[active].setAttribute('aria-selected', 'false');
+    active = event.key === 'ArrowDown' ? (active + 1) % count : (active <= 0 ? count : active) - 1;
+    const option = list.children[active];
+    option.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', option.id);
+    option.scrollIntoView({ block: 'nearest' });
+  });
+}
+
 function appendRecipeRow() {
   const row = rowTemplate.content.firstElementChild.cloneNode(true);
-  const food = row.querySelector('.food');
+  setupFoodSearch(row);
   const amount = row.querySelector('.amount');
   const unit = row.querySelector('.unit');
   const remove = row.querySelector('button');
-  for (const { name } of ingredients) food.add(new Option(name, name));
   for (const label of units) unit.add(new Option(label, label));
 
-  food.addEventListener('change', () => {
-    food.options[0].disabled = true;
-    remove.disabled = false;
-    unit.disabled = false;
-    amount.disabled = unit.value === '適量';
-    if (row === recipeRows.lastElementChild) appendRecipeRow();
-    updateFoodChoices();
-  });
   unit.addEventListener('change', () => {
     amount.disabled = unit.value === '適量';
     if (amount.disabled) {
@@ -1239,20 +1339,9 @@ function appendRecipeRow() {
   remove.addEventListener('click', () => {
     if (row.contains(recipeError)) clearRecipeError();
     row.remove();
-    updateFoodChoices();
   });
   recipeRows.append(row);
   return row;
-}
-
-function updateFoodChoices() {
-  const selects = [...recipeRows.querySelectorAll('.food')];
-  const chosen = new Set(selects.map(select => select.value));
-  for (const select of selects) {
-    for (const option of select.options) {
-      option.disabled = option.value !== select.value && chosen.has(option.value);
-    }
-  }
 }
 
 function openRecipe(recipe = null) {
@@ -1271,8 +1360,7 @@ function openRecipe(recipe = null) {
       const row = appendRecipeRow();
       const food = row.querySelector('.food');
       food.value = name;
-      // 冷蔵庫から削除した食材も、既存の献立では保持する。
-      if (!food.value) food.add(new Option(name, name, false, true));
+      food.dataset.selected = name;
       const unit = row.querySelector('.unit');
       unit.value = amount ? amount[1] : '適量';
       row.querySelector('.amount').value = amount ? amount[0] : '';
@@ -1282,7 +1370,6 @@ function openRecipe(recipe = null) {
     }
   }
   appendRecipeRow();
-  updateFoodChoices();
   recipeDialog.showModal();
   recipeDialog.scrollTop = 0;
 }
@@ -1298,14 +1385,7 @@ document.getElementById('add-recipe').addEventListener('click', () => openRecipe
 
 document.getElementById('cancel-recipe').addEventListener('click', () => recipeDialog.close());
 document.getElementById('register-ingredient').addEventListener('click', () => {
-  openDetails(null, null, ingredient => {
-    for (const select of recipeRows.querySelectorAll('.food')) {
-      if (![...select.options].some(option => option.value === ingredient.name)) {
-        select.add(new Option(ingredient.name, ingredient.name), 1);
-      }
-    }
-    updateFoodChoices();
-  });
+  openDetails();
 });
 
 // 小数と分数を、既存の分量表示で使える数値に変換する。
@@ -1369,7 +1449,11 @@ recipeForm.addEventListener('submit', event => {
 
   const amounts = Object.create(null);
   for (const row of recipeRows.children) {
-    const food = row.querySelector('.food').value;
+    const input = row.querySelector('.food');
+    const food = input.dataset.selected || '';
+    if (input.value !== food) {
+      return showRecipeError(input, '候補から食材を選択してください');
+    }
     if (!food) continue;
     const unit = row.querySelector('.unit');
     const quantity = row.querySelector('.amount');
