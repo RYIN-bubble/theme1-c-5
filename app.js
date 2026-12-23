@@ -1099,3 +1099,93 @@ function initialize() {
 }
 
 initialize();
+
+document.getElementById('ingredient-list')
+  .addEventListener('click', event => {
+
+    // 詳細・削除・既存のチェック操作は除外
+    if (event.target.closest('button, input, label')) {
+      return;
+    }
+
+    // クリックされた食材カードを取得
+    const card = event.target.closest('.ingredient-option');
+
+    if (!card) return;
+
+    const checkbox = card.querySelector(
+      'input[type="checkbox"]'
+    );
+
+    if (checkbox && !checkbox.disabled) {
+      checkbox.click();
+    }
+  });
+
+  (() => {
+  const search = document.getElementById('ingredient-search');
+  const list = document.getElementById('ingredient-list');
+  const status = document.getElementById('ingredient-search-status');
+
+  if (!search || !list || !status) return;
+
+  // カタカナとひらがなを統一
+  function normalize(text) {
+    return text
+      .normalize('NFKC')
+      .toLowerCase()
+      .trim()
+      .replace(/[ァ-ヶ]/g, char =>
+        String.fromCharCode(char.charCodeAt(0) - 0x60)
+      );
+  }
+
+  function filterIngredients() {
+    const keyword = normalize(search.value);
+    const cards = list.querySelectorAll('.ingredient-option');
+
+    let count = 0;
+
+    cards.forEach(card => {
+      const name = card.querySelector('.ingredient-name');
+      const matched = normalize(name.textContent).includes(keyword);
+
+      card.hidden = !matched;
+
+      if (matched) count++;
+    });
+
+    status.textContent = count > 0
+      ? `${count}件の食材を表示中`
+      : '該当する食材がありません。';
+  }
+
+  search.addEventListener('input', filterIngredients);
+
+  list.addEventListener('change', event => {
+  if (
+    event.target.matches('input[name="ingredient"]') &&
+    event.target.checked &&
+    search.value !== ''
+  ) {
+    search.value = '';
+    filterIngredients();
+  }
+});
+
+  // 検索欄でEnterを押しても献立検索を実行しない
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+    }
+  });
+
+  // 食材の追加・削除にも対応
+  const observer = new MutationObserver(filterIngredients);
+
+  observer.observe(list, {
+    childList: true
+  });
+
+  filterIngredients();
+})();
