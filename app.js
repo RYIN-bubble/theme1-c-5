@@ -165,6 +165,18 @@ function renderIngredients() {
     const quantityLabel = item.querySelector('.ingredient-quantity');
     detailsButton.setAttribute('aria-label', ingredient.name + 'の詳細');
     detailsButton.addEventListener('click', () => openDetails(ingredient, quantityLabel));
+    const deleteButton = item.querySelector('.delete-button');
+    deleteButton.setAttribute('aria-label', ingredient.name + 'を削除');
+    deleteButton.addEventListener('click', () => {
+      if (!window.confirm(ingredient.name + 'を削除しますか？')) return;
+
+      ingredients.splice(ingredients.indexOf(ingredient), 1);
+      deleteButton.closest('.ingredient-option').remove();
+      if (ingredients.length === 0) {
+        ingredientList.textContent = '食材がありません。';
+      }
+      renderRecipes(searchRecipes(getSelectedIngredients()));
+    });
     item.querySelector('.ingredient-name').textContent = ingredient.name;
     item.querySelector('.ingredient-quantity').textContent =
       ingredient.quantity === null ? '未設定' : `${ingredient.quantity}${ingredient.unit}`;
