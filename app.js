@@ -1186,6 +1186,12 @@ function renderRecipes(matchedRecipes) {
         `必要な食材：${Object.keys(recipe.amounts).join('、')}`;
       card.querySelector('.recipe-time').textContent = recipe.minutes === null ? '未設定' : '約' + recipe.minutes + '分';
       card.querySelector('.recipe-info h4').textContent = '主な材料と分量（目安）';
+      const edit = card.querySelector('.edit-recipe');
+      const remove = card.querySelector('.delete-recipe');
+      edit.setAttribute('aria-label', recipe.name + 'を編集');
+      remove.setAttribute('aria-label', recipe.name + 'を削除');
+      edit.addEventListener('click', () => openRecipe(recipe));
+      remove.addEventListener('click', () => deleteRecipe(recipe));
       fragment.append(card);
     }
   }
@@ -1201,7 +1207,9 @@ const recipeRows = document.getElementById('recipe-rows');
 const recipeError = document.getElementById('recipe-error');
 const rowTemplate = document.getElementById('recipe-row-template');
 const units = ['g', 'ml', '個', '本', '枚', '袋', '束', '玉', '株', '丁', '缶', '片',
-  '切れ', '杯', '房', 'パック', '合', 'cm', '大さじ', '小さじ', '適量'];
+  '切れ', '尾', '杯', '房', 'パック', '合', 'cm', '大さじ', '小さじ', '適量'];
+
+let editingRecipe = null;
 
 function appendRecipeRow() {
   const row = rowTemplate.content.firstElementChild.cloneNode(true);
@@ -1233,6 +1241,7 @@ function appendRecipeRow() {
     updateFoodChoices();
   });
   recipeRows.append(row);
+  return row;
 }
 
 function updateFoodChoices() {
@@ -1245,20 +1254,56 @@ function updateFoodChoices() {
   }
 }
 
-document.getElementById('add-recipe').addEventListener('click', () => {
+function openRecipe(recipe = null) {
+  editingRecipe = recipe;
   clearRecipeError();
   recipeForm.reset();
   recipeRows.replaceChildren();
+  document.getElementById('recipe-title').textContent = recipe ? '献立を編集する' : '献立を追加する';
+
+  if (recipe) {
+    const fields = recipeForm.elements;
+    fields.recipeName.value = recipe.name;
+    fields.calories.value = recipe.kcalPerServing ?? '';
+    fields.minutes.value = recipe.minutes ?? '';
+    for (const [name, amount] of Object.entries(recipe.amounts)) {
+      const row = appendRecipeRow();
+      const food = row.querySelector('.food');
+      food.value = name;
+      // 冷蔵庫から削除した食材も、既存の献立では保持する。
+      if (!food.value) food.add(new Option(name, name, false, true));
+      const unit = row.querySelector('.unit');
+      unit.value = amount ? amount[1] : '適量';
+      row.querySelector('.amount').value = amount ? amount[0] : '';
+      unit.disabled = false;
+      row.querySelector('.amount').disabled = !amount;
+      row.querySelector('button').disabled = false;
+    }
+  }
   appendRecipeRow();
+  updateFoodChoices();
   recipeDialog.showModal();
-});
+  recipeDialog.scrollTop = 0;
+}
+
+function deleteRecipe(recipe) {
+  if (!window.confirm('「' + recipe.name + '」を削除しますか？')) return;
+  recipes.splice(recipes.indexOf(recipe), 1);
+  renderRecipes(searchRecipes(getSelectedIngredients()));
+  document.getElementById('recipe-status').textContent = recipe.name + 'を削除しました。';
+}
+
+document.getElementById('add-recipe').addEventListener('click', () => openRecipe());
 
 document.getElementById('cancel-recipe').addEventListener('click', () => recipeDialog.close());
 document.getElementById('register-ingredient').addEventListener('click', () => {
   openDetails(null, null, ingredient => {
     for (const select of recipeRows.querySelectorAll('.food')) {
-      select.add(new Option(ingredient.name, ingredient.name), 1);
+      if (![...select.options].some(option => option.value === ingredient.name)) {
+        select.add(new Option(ingredient.name, ingredient.name), 1);
+      }
     }
+    updateFoodChoices();
   });
 });
 
@@ -1317,7 +1362,7 @@ recipeForm.addEventListener('submit', event => {
     return showRecipeError(fields.recipeName, '献立名を入力してください');
   }
   const normalizedName = normalizeIngredientName(name);
-  if (recipes.some(recipe => normalizeIngredientName(recipe.name) === normalizedName)) {
+  if (recipes.some(recipe => recipe !== editingRecipe && normalizeIngredientName(recipe.name) === normalizedName)) {
     return showRecipeError(fields.recipeName, '同じ献立名が既に存在します');
   }
 
@@ -1350,12 +1395,19 @@ recipeForm.addEventListener('submit', event => {
   }
 
   const recipe = { name, amounts, kcalPerServing, minutes };
-  recipes.unshift(recipe);
+  if (editingRecipe) {
+    if (editingRecipe.estimatedCalories && editingRecipe.kcalPerServing === kcalPerServing) {
+      recipe.estimatedCalories = true;
+    }
+    recipes[recipes.indexOf(editingRecipe)] = recipe;
+  } else {
+    recipes.unshift(recipe);
+  }
   const matches = searchRecipes(getSelectedIngredients());
   renderRecipes(matches);
+  const message = name + (editingRecipe ? 'を更新しました。' : 'を追加しました。');
   document.getElementById('recipe-status').textContent = matches.includes(recipe)
-    ? name + 'を追加しました。'
-    : name + 'を追加しました。現在の食材の選択条件には一致しません。';
+    ? message : message + '現在の食材の選択条件には一致しません。';
   recipeDialog.close();
 });
 
