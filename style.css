@@ -141,6 +141,9 @@ legend {
   max-width: 42%;
   overflow-wrap: anywhere;
 }
+#servings[aria-invalid="true"] { outline: 2px solid #a12a36; }
+#servings-error { color: #a12a36; font-size: 0.9rem; }
+#servings-error:empty { display: none; }
 .form-actions { border-top: 1px solid var(--color-border); margin-top: 24px; padding-top: 20px; }
 .search-button {
   width: 100%;
