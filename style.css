@@ -82,6 +82,9 @@ legend { width: 100%; padding: 0; margin-bottom: 12px; color: var(--color-brand)
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding-right: 8px;
 }
 .ingredient-option {
   display: flex;
