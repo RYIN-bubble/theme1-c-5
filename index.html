@@ -66,6 +66,8 @@
 
     <section class="panel" aria-labelledby="recipe-heading">
       <h2 id="recipe-heading">献立の提案結果</h2>
+      <button type="button" id="add-recipe">献立を追加する</button>
+      <p id="recipe-status" role="status"></p>
       <div
         id="recipe-results"
         class="recipe-results"
@@ -78,6 +80,40 @@
       このアプリを利用するにはJavaScriptを有効にしてください。
     </noscript>
   </main>
+
+  <dialog id="recipe-dialog" aria-labelledby="recipe-title">
+    <form id="recipe-form">
+      <h2 id="recipe-title">献立を追加する</h2>
+      <label>献立名
+        <input name="recipeName" placeholder="例：親子丼" required autofocus>
+      </label>
+      <fieldset>
+        <legend>使用する食材（1人分）</legend>
+        <div id="recipe-rows"></div>
+        <button type="button" id="register-ingredient">＋ 新しい食材を登録</button>
+      </fieldset>
+      <label>カロリー（1人分・kcal）任意
+        <input name="calories" type="number" min="0" placeholder="例：650">
+      </label>
+      <label>所要時間（目安・分）任意
+        <input name="minutes" type="number" min="1" placeholder="例：20">
+      </label>
+      <p id="recipe-error" role="alert"></p>
+      <div class="details-actions">
+        <button type="button" id="cancel-recipe">キャンセル</button>
+        <button type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="recipe-row-template">
+    <div class="recipe-row">
+      <select aria-label="食材名" class="food"><option value="">食材選択</option></select>
+      <input aria-label="分量" class="amount" placeholder="例：1/2" disabled>
+      <select aria-label="単位" class="unit" disabled><option value="">単位</option></select>
+      <button type="button" aria-label="食材の行を削除" disabled>×</button>
+    </div>
+  </template>
 
   <!-- 食材の詳細入力画面 -->
   <dialog id="details-dialog" aria-labelledby="details-title">

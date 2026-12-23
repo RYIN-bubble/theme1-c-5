@@ -198,7 +198,7 @@ legend {
   .ingredient-quantity { grid-column: 2 / 4; max-width: 100%; }
   .details-button { grid-column: 2; }
 }
-#details-dialog {
+#recipe-dialog, #details-dialog {
   width: min(390px, 92vw);
   border: 0;
   border-radius: var(--radius-panel);
@@ -206,11 +206,11 @@ legend {
   color: var(--color-brand);
   background: var(--color-panel);
 }
-#details-dialog::backdrop { background: rgb(34 25 47 / 45%); }
-#details-form { display: grid; gap: 14px; }
-#details-form h2 { font-size: 1.25rem; }
-#details-form label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
-#details-form input {
+#recipe-dialog::backdrop, #details-dialog::backdrop { background: rgb(34 25 47 / 45%); }
+#recipe-form, #details-form { display: grid; gap: 14px; }
+#recipe-form h2, #details-form h2 { font-size: 1.25rem; }
+#recipe-form label, #details-form label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
+#recipe-form input, #recipe-form select, #details-form input {
   width: 100%;
   min-width: 0;
   padding: 8px;
@@ -254,7 +254,7 @@ legend {
 .ingredient-option[hidden] {
   display: none !important;
 }
-#add-ingredient {
+#add-recipe, #register-ingredient, #add-ingredient {
   width: 100%;
   margin-top: 10px;
   padding: 10px;
@@ -266,8 +266,36 @@ legend {
   font-weight: 600;
   cursor: pointer;
 }
-#add-ingredient:hover { background: #eee8fa; }
+#add-recipe:hover, #register-ingredient:hover, #add-ingredient:hover { background: #eee8fa; }
 #name-error { color: #a12a36; font-size: 0.875rem; }
 #name-error:empty { display: none; }
 #details-form input[aria-invalid="true"] { border-color: #a12a36; }
 .ingredient-name { overflow-wrap: anywhere; }
+
+#add-recipe { margin: 0 0 16px; }
+#recipe-dialog { width: min(540px, 94vw); max-height: 90dvh; }
+#recipe-form legend { padding: 0; }
+#recipe-rows { display: grid; gap: 8px; }
+.recipe-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22% 24% 32px;
+  gap: 6px;
+}
+.recipe-row button {
+  color: #a12a36;
+  background: transparent;
+  border: 0;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+.recipe-row button:disabled { visibility: hidden; }
+.recipe-row :disabled { opacity: 0.6; }
+#recipe-error { color: #a12a36; }
+#recipe-status { margin-bottom: 12px; overflow-wrap: anywhere; }
+#recipe-error:empty, #recipe-status:empty { display: none; }
+.recipe-card, .recipe-row { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 480px) {
+  .recipe-row { grid-template-columns: 1fr 1fr 32px; }
+  .recipe-row .food { grid-column: 1 / 3; }
+  .recipe-row button { grid-area: 1 / 3; }
+}
