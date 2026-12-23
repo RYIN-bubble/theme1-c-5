@@ -18,14 +18,36 @@
   <main class="layout">
     <section class="panel" aria-labelledby="ingredient-heading">
       <h2 id="ingredient-heading">今、冷蔵庫にある食材は？</h2>
+
       <form id="ingredient-form" autocomplete="off">
         <fieldset>
-          <legend>チェックで食材を選択<span class="stock-heading">残量</span></legend>
+          <legend>
+            チェックで食材を選択
+            <span class="stock-heading">残量</span>
+          </legend>
           <div id="ingredient-list" class="ingredient-grid"></div>
         </fieldset>
+
+        <!-- 人数入力欄 -->
+        <div class="servings-field">
+          <label for="servings">何人分作りますか？</label>
+          <input
+            type="number"
+            id="servings"
+            name="servings"
+            min="1"
+            max="20"
+            step="1"
+            value="1"
+            required
+          >
+          <span>人分</span>
+        </div>
+
         <div class="form-actions">
           <button class="search-button" type="submit">
-            <span aria-hidden="true">🔍</span> 献立を提案する
+            <span aria-hidden="true">🔍</span>
+            献立を提案する
           </button>
         </div>
       </form>
@@ -33,41 +55,109 @@
 
     <section class="panel" aria-labelledby="recipe-heading">
       <h2 id="recipe-heading">献立の提案結果</h2>
-      <div id="recipe-results" class="recipe-results" aria-live="polite" aria-atomic="true"></div>
+      <div
+        id="recipe-results"
+        class="recipe-results"
+        aria-live="polite"
+        aria-atomic="true"
+      ></div>
     </section>
-    <noscript>このアプリを利用するにはJavaScriptを有効にしてください。</noscript>
+
+    <noscript>
+      このアプリを利用するにはJavaScriptを有効にしてください。
+    </noscript>
   </main>
 
+  <!-- 食材の詳細入力画面 -->
   <dialog id="details-dialog" aria-labelledby="details-title">
     <form id="details-form">
       <h2 id="details-title"></h2>
-      <label>残量<input type="text" name="amount" placeholder="例：200g、半玉" autofocus></label>
-      <label>賞味期限<input type="date" name="bestBefore"></label>
-      <label>消費期限<input type="date" name="useBy"></label>
-      <label>購入日<input type="date" name="purchasedOn"></label>
+
+      <label>
+        残量
+        <input
+          type="text"
+          name="amount"
+          placeholder="例：200g、半玉"
+          autofocus
+        >
+      </label>
+
+      <label>
+        賞味期限
+        <input type="date" name="bestBefore">
+      </label>
+
+      <label>
+        消費期限
+        <input type="date" name="useBy">
+      </label>
+
+      <label>
+        購入日
+        <input type="date" name="purchasedOn">
+      </label>
+
       <div class="details-actions">
-        <button type="button" id="cancel-details">キャンセル</button>
+        <button type="button" id="cancel-details">
+          キャンセル
+        </button>
         <button type="submit">保存</button>
       </div>
     </form>
   </dialog>
 
+  <!-- 食材表示用テンプレート -->
   <template id="ingredient-template">
     <div class="ingredient-option">
       <label class="ingredient-choice">
-        <input type="checkbox" name="ingredient" autocomplete="off">
+        <input
+          type="checkbox"
+          name="ingredient"
+          autocomplete="off"
+        >
         <span class="ingredient-name"></span>
       </label>
+
       <span class="ingredient-quantity"></span>
-      <button type="button" class="details-button">詳細</button>
-      <button type="button" class="delete-button">削除</button>
+
+      <button type="button" class="details-button">
+        詳細
+      </button>
+
+      <button type="button" class="delete-button">
+        削除
+      </button>
     </div>
   </template>
+
+  <!-- 献立表示用テンプレート -->
   <template id="recipe-template">
     <article class="recipe-card">
-      <h3 class="recipe-name"></h3>
-      <p class="recipe-ingredients"></p>
+      <details class="recipe-details">
+
+        <!-- タップする部分 -->
+        <summary>
+          <h3 class="recipe-name"></h3>
+          <p class="recipe-ingredients"></p>
+        </summary>
+
+        <!-- 展開時に表示する部分 -->
+        <div class="recipe-info">
+          <h4>材料と分量</h4>
+          <ul class="recipe-amounts"></ul>
+
+          <h4>カロリー</h4>
+          <p class="recipe-calories"></p>
+          <p class="recipe-total-calories"></p>
+
+          <h4>所要時間</h4>
+          <p class="recipe-time"></p>
+        </div>
+
+      </details>
     </article>
   </template>
+
 </body>
 </html>
