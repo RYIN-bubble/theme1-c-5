@@ -82,7 +82,7 @@
   </main>
 
   <dialog id="recipe-dialog" aria-labelledby="recipe-title">
-    <form id="recipe-form">
+    <form id="recipe-form" novalidate>
       <h2 id="recipe-title">献立を追加する</h2>
       <label>献立名
         <input name="recipeName" placeholder="例：親子丼" required autofocus>
@@ -93,10 +93,10 @@
         <button type="button" id="register-ingredient">＋ 新しい食材を登録</button>
       </fieldset>
       <label>カロリー（1人分・kcal）任意
-        <input name="calories" type="number" min="0" placeholder="例：650">
+        <input name="calories" type="text" inputmode="numeric" placeholder="例：650">
       </label>
       <label>所要時間（目安・分）任意
-        <input name="minutes" type="number" min="1" placeholder="例：20">
+        <input name="minutes" type="text" inputmode="numeric" placeholder="例：20">
       </label>
       <p id="recipe-error" role="alert"></p>
       <div class="details-actions">

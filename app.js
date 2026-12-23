@@ -1179,12 +1179,15 @@ function appendRecipeRow() {
   });
   unit.addEventListener('change', () => {
     amount.disabled = unit.value === '適量';
-    if (amount.disabled) amount.value = '';
+    if (amount.disabled) {
+      amount.value = '';
+      if (amount.hasAttribute('aria-invalid')) clearRecipeError();
+    }
   });
   remove.addEventListener('click', () => {
+    if (row.contains(recipeError)) clearRecipeError();
     row.remove();
     updateFoodChoices();
-    recipeError.textContent = '';
   });
   recipeRows.append(row);
 }
@@ -1200,9 +1203,9 @@ function updateFoodChoices() {
 }
 
 document.getElementById('add-recipe').addEventListener('click', () => {
+  clearRecipeError();
   recipeForm.reset();
   recipeRows.replaceChildren();
-  recipeError.textContent = '';
   appendRecipeRow();
   recipeDialog.showModal();
 });
@@ -1226,47 +1229,84 @@ function parseAmount(text) {
   return /^(?:\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : NaN;
 }
 
-recipeForm.addEventListener('input', () => { recipeError.textContent = ''; });
+// 最初のエラーだけを該当する入力欄の近くに表示する。
+function clearRecipeError() {
+  const field = recipeForm.querySelector('[aria-invalid="true"]');
+  if (field) {
+    field.removeAttribute('aria-invalid');
+    field.removeAttribute('aria-describedby');
+  }
+  recipeError.textContent = '';
+  // 食材行を削除しても、次回使うメッセージ要素を残す。
+  recipeForm.append(recipeError);
+}
+
+function showRecipeError(field, message) {
+  const row = field.closest('.recipe-row');
+  if (row) row.append(recipeError);
+  else field.closest('label').after(recipeError);
+
+  recipeError.textContent = message;
+  field.setAttribute('aria-invalid', 'true');
+  field.setAttribute('aria-describedby', recipeError.id);
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: 'center' });
+}
+
+recipeForm.addEventListener('input', event => {
+  if (event.target.hasAttribute('aria-invalid')) clearRecipeError();
+});
+
+// 任意欄の空欄と不正な文字列を区別する。全角の数字も受け付ける。
+function readOptionalInteger(field) {
+  const text = field.value.trim().replace(/[０-９]/g, digit => digit.normalize('NFKC'));
+  if (!text) return null;
+  const value = Number(text);
+  return /^[0-9]+$/.test(text) && Number.isSafeInteger(value) ? value : NaN;
+}
+
 recipeForm.addEventListener('submit', event => {
   event.preventDefault();
+  clearRecipeError();
   const fields = recipeForm.elements;
   const name = fields.recipeName.value.trim();
   if (!name) {
-    recipeError.textContent = '献立名を入力してください';
-    return;
+    return showRecipeError(fields.recipeName, '献立名を入力してください');
   }
-  if (recipes.some(recipe => normalizeIngredientName(recipe.name) === normalizeIngredientName(name))) {
-    recipeError.textContent = '同じ献立名が既に存在します';
-    return;
+  const normalizedName = normalizeIngredientName(name);
+  if (recipes.some(recipe => normalizeIngredientName(recipe.name) === normalizedName)) {
+    return showRecipeError(fields.recipeName, '同じ献立名が既に存在します');
   }
 
   const amounts = Object.create(null);
   for (const row of recipeRows.children) {
     const food = row.querySelector('.food').value;
     if (!food) continue;
-    const unit = row.querySelector('.unit').value;
-    if (!unit) {
-      recipeError.textContent = food + 'の単位を選択してください';
-      return;
+    const unit = row.querySelector('.unit');
+    const quantity = row.querySelector('.amount');
+    const amount = parseAmount(quantity.value);
+    if (unit.value !== '適量' && (!Number.isFinite(amount) || amount <= 0)) {
+      return showRecipeError(quantity, food + 'の分量を正の数または分数で入力してください');
     }
-    const amount = parseAmount(row.querySelector('.amount').value);
-    if (unit !== '適量' && (!Number.isFinite(amount) || amount <= 0)) {
-      recipeError.textContent = food + 'の分量を正の数または分数で入力してください';
-      return;
+    if (!unit.value) {
+      return showRecipeError(unit, food + 'の単位を選択してください');
     }
-    amounts[food] = unit === '適量' ? null : [amount, unit];
+    amounts[food] = unit.value === '適量' ? null : [amount, unit.value];
   }
   if (!Object.keys(amounts).length) {
-    recipeError.textContent = '食材を1つ以上追加してください';
-    return;
+    return showRecipeError(recipeRows.querySelector('.food'), '食材を1つ以上選択してください');
   }
 
-  const recipe = {
-    name,
-    amounts,
-    kcalPerServing: fields.calories.value === '' ? null : fields.calories.valueAsNumber,
-    minutes: fields.minutes.value === '' ? null : fields.minutes.valueAsNumber
-  };
+  const kcalPerServing = readOptionalInteger(fields.calories);
+  if (Number.isNaN(kcalPerServing)) {
+    return showRecipeError(fields.calories, 'カロリーは0以上の整数で入力してください');
+  }
+  const minutes = readOptionalInteger(fields.minutes);
+  if (Number.isNaN(minutes) || minutes === 0) {
+    return showRecipeError(fields.minutes, '所要時間は1以上の整数で入力してください');
+  }
+
+  const recipe = { name, amounts, kcalPerServing, minutes };
   recipes.unshift(recipe);
   const matches = searchRecipes(getSelectedIngredients());
   renderRecipes(matches);
