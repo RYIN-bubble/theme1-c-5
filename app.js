@@ -943,62 +943,127 @@ const detailsDialog = document.getElementById('details-dialog');
 const detailsForm = document.getElementById('details-form');
 const detailsTitle = document.getElementById('details-title');
 
-function openDetails(ingredient, quantityLabel) {
-  detailsTitle.textContent = ingredient.name + 'の詳細';
+// カタカナとひらがなを統一
+function normalizeIngredientName(text) {
+  return text
+    .normalize('NFKC')
+    .toLowerCase()
+    .trim()
+    .replace(/[ァ-ヶ]/g, char =>
+      String.fromCharCode(char.charCodeAt(0) - 0x60)
+    );
+}
+
+const nameField = document.getElementById('name-field');
+const nameInput = detailsForm.elements.ingredientName;
+const nameError = document.getElementById('name-error');
+const ingredientSearch = document.getElementById('ingredient-search');
+
+function clearNameError() {
+  nameError.textContent = '';
+  nameInput.removeAttribute('aria-invalid');
+}
+
+function validateIngredientName() {
+  const name = normalizeIngredientName(nameInput.value);
+  if (!name) {
+    nameError.textContent = '食材名を入力してください';
+  } else if (ingredients.some(item => normalizeIngredientName(item.name) === name)) {
+    nameError.textContent = '同じ食材名が既に存在します';
+  } else {
+    return true;
+  }
+
+  nameInput.setAttribute('aria-invalid', 'true');
+  nameInput.focus();
+  return false;
+}
+
+function openDetails(ingredient = null, quantityLabel = null) {
+  const adding = ingredient === null;
   const fields = detailsForm.elements;
-  fields.amount.value = ingredient.quantity === null ? '' : quantityLabel.textContent;
-  fields.bestBefore.value = ingredient.bestBefore ?? '';
-  fields.useBy.value = ingredient.useBy ?? '';
-  fields.purchasedOn.value = ingredient.purchasedOn ?? '';
+  detailsForm.reset();
+  clearNameError();
+  nameField.hidden = !adding;
+  nameInput.disabled = !adding;
+  detailsTitle.textContent = adding ? '食材を追加' : ingredient.name + 'の詳細';
+
+  if (adding) {
+    nameInput.value = ingredientSearch.value.trim();
+  } else {
+    fields.amount.value = ingredient.quantity === null ? '' : quantityLabel.textContent;
+    fields.bestBefore.value = ingredient.bestBefore ?? '';
+    fields.useBy.value = ingredient.useBy ?? '';
+    fields.purchasedOn.value = ingredient.purchasedOn ?? '';
+  }
 
   detailsForm.onsubmit = event => {
     event.preventDefault();
-    // 残量は単位を含めて自由に入力できる。
-    ingredient.quantity = fields.amount.value.trim() || null;
-    ingredient.unit = '';
-    ingredient.bestBefore = fields.bestBefore.value;
-    ingredient.useBy = fields.useBy.value;
-    ingredient.purchasedOn = fields.purchasedOn.value;
-    quantityLabel.textContent = ingredient.quantity ?? '未設定';
+    if (adding && !validateIngredientName()) return;
+
+    const details = {
+      quantity: fields.amount.value.trim() || null,
+      unit: '',
+      bestBefore: fields.bestBefore.value,
+      useBy: fields.useBy.value,
+      purchasedOn: fields.purchasedOn.value
+    };
+
+    if (adding) {
+      addIngredient({ name: nameInput.value.trim(), ...details });
+    } else {
+      Object.assign(ingredient, details);
+      quantityLabel.textContent = ingredient.quantity ?? '未設定';
+    }
     detailsDialog.close();
   };
+
   detailsDialog.showModal();
+  if (adding) nameInput.focus();
 }
 
+nameInput.addEventListener('input', clearNameError);
+document.getElementById('add-ingredient').addEventListener('click', () => openDetails());
 document.getElementById('cancel-details').addEventListener('click', () => detailsDialog.close());
 
-// 4. 表示処理：テンプレートから要素を生成し、一括でDOMを更新する。
+// 4. 表示処理：既存のチェック状態を保つため、追加した行だけを先頭に挿入する。
+function addIngredient(ingredient) {
+  if (ingredients.length === 0) ingredientList.replaceChildren();
+  ingredients.unshift(ingredient);
+  ingredientSearch.value = '';
+  ingredientList.prepend(createIngredientRow(ingredient));
+  ingredientList.scrollTop = 0;
+}
+
+function createIngredientRow(ingredient) {
+  const item = ingredientTemplate.content.cloneNode(true);
+  const checkbox = item.querySelector('input');
+  checkbox.value = ingredient.name;
+  checkbox.checked = false;
+  const detailsButton = item.querySelector('.details-button');
+  const quantityLabel = item.querySelector('.ingredient-quantity');
+  detailsButton.setAttribute('aria-label', ingredient.name + 'の詳細');
+  detailsButton.addEventListener('click', () => openDetails(ingredient, quantityLabel));
+  const deleteButton = item.querySelector('.delete-button');
+  deleteButton.setAttribute('aria-label', ingredient.name + 'を削除');
+  deleteButton.addEventListener('click', () => {
+    if (!window.confirm(ingredient.name + 'を削除しますか？')) return;
+
+    ingredients.splice(ingredients.indexOf(ingredient), 1);
+    deleteButton.closest('.ingredient-option').remove();
+    if (ingredients.length === 0) {
+      ingredientList.textContent = '食材がありません。';
+    }
+    renderRecipes(searchRecipes(getSelectedIngredients()));
+  });
+  item.querySelector('.ingredient-name').textContent = ingredient.name;
+  item.querySelector('.ingredient-quantity').textContent =
+    ingredient.quantity === null ? '未設定' : `${ingredient.quantity}${ingredient.unit}`;
+  return item;
+}
+
 function renderIngredients() {
-  const fragment = document.createDocumentFragment();
-
-  for (const ingredient of ingredients) {
-    const item = ingredientTemplate.content.cloneNode(true);
-    const checkbox = item.querySelector('input');
-    checkbox.value = ingredient.name;
-    checkbox.checked = false;
-    const detailsButton = item.querySelector('.details-button');
-    const quantityLabel = item.querySelector('.ingredient-quantity');
-    detailsButton.setAttribute('aria-label', ingredient.name + 'の詳細');
-    detailsButton.addEventListener('click', () => openDetails(ingredient, quantityLabel));
-    const deleteButton = item.querySelector('.delete-button');
-    deleteButton.setAttribute('aria-label', ingredient.name + 'を削除');
-    deleteButton.addEventListener('click', () => {
-      if (!window.confirm(ingredient.name + 'を削除しますか？')) return;
-
-      ingredients.splice(ingredients.indexOf(ingredient), 1);
-      deleteButton.closest('.ingredient-option').remove();
-      if (ingredients.length === 0) {
-        ingredientList.textContent = '食材がありません。';
-      }
-      renderRecipes(searchRecipes(getSelectedIngredients()));
-    });
-    item.querySelector('.ingredient-name').textContent = ingredient.name;
-    item.querySelector('.ingredient-quantity').textContent =
-      ingredient.quantity === null ? '未設定' : `${ingredient.quantity}${ingredient.unit}`;
-    fragment.append(item);
-  }
-
-  ingredientList.replaceChildren(fragment);
+  ingredientList.replaceChildren(...ingredients.map(createIngredientRow));
 }
 
 // 小さい分母から探すと、2/4 は 1/2 のように約分して表示できる。
@@ -1129,26 +1194,15 @@ document.getElementById('ingredient-list')
 
   if (!search || !list || !status) return;
 
-  // カタカナとひらがなを統一
-  function normalize(text) {
-    return text
-      .normalize('NFKC')
-      .toLowerCase()
-      .trim()
-      .replace(/[ァ-ヶ]/g, char =>
-        String.fromCharCode(char.charCodeAt(0) - 0x60)
-      );
-  }
-
   function filterIngredients() {
-    const keyword = normalize(search.value);
+    const keyword = normalizeIngredientName(search.value);
     const cards = list.querySelectorAll('.ingredient-option');
 
     let count = 0;
 
     cards.forEach(card => {
       const name = card.querySelector('.ingredient-name');
-      const matched = normalize(name.textContent).includes(keyword);
+      const matched = normalizeIngredientName(name.textContent).includes(keyword);
 
       card.hidden = !matched;
 
