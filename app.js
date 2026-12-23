@@ -1037,6 +1037,31 @@ function addIngredient(ingredient) {
   ingredientList.scrollTop = 0;
 }
 
+// チェック状態を唯一の情報源として、検索条件にかかわらず選択中の食材を表示する。
+const summary = document.getElementById('selection-summary');
+const tags = document.getElementById('selection-tags');
+function renderSelection() {
+  const checked = ingredientList.querySelectorAll('input:checked');
+  summary.hidden = checked.length === 0;
+  document.getElementById('selection-count').textContent = '選択中：' + checked.length + '件';
+  tags.replaceChildren();
+  checked.forEach((checkbox, index) => {
+    const tag = document.createElement('button');
+    tag.type = 'button';
+    tag.textContent = checkbox.value + ' ×';
+    tag.setAttribute('aria-label', checkbox.value + 'の選択を解除');
+    tag.addEventListener('click', () => {
+      checkbox.click();
+      const next = tags.children[index] ?? tags.lastElementChild ?? ingredientSearch;
+      next.focus();
+    });
+    tags.append(tag);
+  });
+}
+
+ingredientList.addEventListener('change', renderSelection);
+new MutationObserver(renderSelection).observe(ingredientList, { childList: true });
+
 function createIngredientRow(ingredient) {
   const item = ingredientTemplate.content.cloneNode(true);
   const checkbox = item.querySelector('input');
