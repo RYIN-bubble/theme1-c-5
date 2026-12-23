@@ -290,7 +290,17 @@ legend {
 }
 .recipe-row button:disabled { visibility: hidden; }
 .recipe-row :disabled { opacity: 0.6; }
-#recipe-error { color: #a12a36; }
+#recipe-form [aria-invalid="true"] {
+  border-color: #a12a36;
+  outline: 2px solid #a12a36;
+  outline-offset: 1px;
+}
+#recipe-error {
+  grid-column: 1 / -1;
+  color: #a12a36;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
 #recipe-status { margin-bottom: 12px; overflow-wrap: anywhere; }
 #recipe-error:empty, #recipe-status:empty { display: none; }
 .recipe-card, .recipe-row { overflow-wrap: anywhere; min-width: 0; }
