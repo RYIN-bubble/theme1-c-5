@@ -1164,7 +1164,7 @@ const recipeRows = document.getElementById('recipe-rows');
 const recipeError = document.getElementById('recipe-error');
 const rowTemplate = document.getElementById('recipe-row-template');
 const units = ['g', 'ml', '個', '本', '枚', '袋', '束', '玉', '株', '丁', '缶', '片',
-  '切れ', '杯', '房', 'パック', '合', 'cm', '大さじ', '小さじ', '適量'];
+  '切れ', '尾', '杯', '房', 'パック', '合', 'cm', '大さじ', '小さじ', '適量'];
 
 let editingRecipe = null;
 
@@ -1256,8 +1256,11 @@ document.getElementById('cancel-recipe').addEventListener('click', () => recipeD
 document.getElementById('register-ingredient').addEventListener('click', () => {
   openDetails(null, null, ingredient => {
     for (const select of recipeRows.querySelectorAll('.food')) {
-      select.add(new Option(ingredient.name, ingredient.name), 1);
+      if (![...select.options].some(option => option.value === ingredient.name)) {
+        select.add(new Option(ingredient.name, ingredient.name), 1);
+      }
     }
+    updateFoodChoices();
   });
 });
 
