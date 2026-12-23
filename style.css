@@ -77,7 +77,14 @@ h1 { font-size: clamp(1.35rem, 3vw, 1.8rem); }
 
 /* 3. 食材選択フォーム */
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-legend { width: 100%; padding: 0; margin-bottom: 12px; color: var(--color-brand); font-weight: 700; }
+fieldset { --action-width: calc(1.8rem + 22px); }
+legend, .ingredient-grid { scrollbar-gutter: stable; }
+legend {
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  width: 100%;
+  padding: 0 21px 0 13px; margin-bottom: 12px; color: var(--color-brand); font-weight: 700; }
 .ingredient-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -126,7 +133,7 @@ legend { width: 100%; padding: 0; margin-bottom: 12px; color: var(--color-brand)
   
 }
 .ingredient-name { overflow-wrap: anywhere; }
-.stock-heading { float: right; padding-right: calc(3.6rem + 75px); }
+.stock-heading { margin-right: calc(2 * (var(--action-width) + 9px)); }
 .ingredient-quantity {
   margin-left: auto;
   color: var(--color-brand);
@@ -181,11 +188,12 @@ legend { width: 100%; padding: 0; margin-bottom: 12px; color: var(--color-brand)
   font-size: .9rem;
   font-weight: 700;
 }
+.ingredient-option button { width: var(--action-width); flex-shrink: 0; }
 .details-button:hover, .details-actions button:hover { background: #eee8fa; }
 .delete-button { color: #a12a36; border-color: #cd858c; }
 .delete-button:hover { background: #ffecee; }
 @media (max-width: 420px), (min-width: 741px) and (max-width: 910px) {
-  .stock-heading { padding-right: 12px; }
+  .stock-heading { margin-right: 0; }
   .ingredient-option { display: grid; grid-template-columns: 1fr auto auto; }
   .ingredient-quantity { grid-column: 2 / 4; max-width: 100%; }
   .details-button { grid-column: 2; }
@@ -246,3 +254,20 @@ legend { width: 100%; padding: 0; margin-bottom: 12px; color: var(--color-brand)
 .ingredient-option[hidden] {
   display: none !important;
 }
+#add-ingredient {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--color-brand);
+  border-radius: 8px;
+  background: white;
+  color: var(--color-brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#add-ingredient:hover { background: #eee8fa; }
+#name-error { color: #a12a36; font-size: 0.875rem; }
+#name-error:empty { display: none; }
+#details-form input[aria-invalid="true"] { border-color: #a12a36; }
+.ingredient-name { overflow-wrap: anywhere; }

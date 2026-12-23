@@ -20,21 +20,22 @@
       <h2 id="ingredient-heading">今、冷蔵庫にある食材は？</h2>
 
       <form id="ingredient-form" autocomplete="off">
+        <div class="ingredient-search">
+          <input
+            type="search"
+            id="ingredient-search"
+            placeholder="食材名で検索…"
+            aria-label="食材名で検索"
+            autocomplete="off"
+          >
+          <button type="button" id="add-ingredient">食材を追加する</button>
+          <p id="ingredient-search-status" aria-live="polite"></p>
+        </div>
         <fieldset>
           <legend>
             チェックで食材を選択
             <span class="stock-heading">残量</span>
           </legend>
-          <div class="ingredient-search">
-  <input
-    type="search"
-    id="ingredient-search"
-    placeholder="食材名で検索…"
-    aria-label="食材名で検索"
-    autocomplete="off"
-  >
-  <p id="ingredient-search-status" aria-live="polite"></p>
-</div>
           <div id="ingredient-list" class="ingredient-grid"></div>
         </fieldset>
 
@@ -83,8 +84,16 @@
     <form id="details-form">
       <h2 id="details-title"></h2>
 
+      <div id="name-field" hidden>
+        <label>
+          食材名
+          <input type="text" name="ingredientName" aria-describedby="name-error">
+        </label>
+        <p id="name-error" role="alert"></p>
+      </div>
+
       <label>
-        残量
+        残量・分量
         <input
           type="text"
           name="amount"
