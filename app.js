@@ -9,90 +9,903 @@ const ingredients = [
   { name: 'もやし', quantity: 1, unit: '袋' }
 ];
 
+// cookpadId は照合用。料理名は検索しやすい一般名に統一。
+// kcalPerServing は調味料を含む1人分。推定値には estimatedCalories を付ける。
+// minutes は調理時間の目安。amounts は主な食材の1人分 [数量, 単位]、null は適量。
+// 人数が曖昧な場合は概算（例：大人2人＋幼児1人は大人2.5人分）。
 const recipes = [
-  { name: '豚肉とキャベツ炒め', ingredients: ['豚肉', 'キャベツ'] },
-  { name: '豚肉とキャベツの蒸し物', ingredients: ['豚肉', 'キャベツ'] },
-  { name: '卵焼き', ingredients: ['卵'] },
-  { name: '豚肉ともやし炒め', ingredients: ['豚肉', 'もやし'] },
-  { name: '玉ねぎの卵炒め', ingredients: ['玉ねぎ', '卵'] },
-  
-  // クックパッド掲載の1人分の熱量。検索対象は調味料を除く主な食材。
-  { name: '小松菜とえのきの中華サラダ', ingredients: ['小松菜', 'えのき', 'ミニトマト'] },
-  { name: '蒸し鶏とキャベツのポン酢がけ', ingredients: ['鶏むね肉', 'ねぎ', 'キャベツ'] },
-  { name: 'ミックス野菜のオムレツ', ingredients: ['ミックスベジタブル', '卵'] },
-  { name: '豆腐パンケーキ', ingredients: ['豆腐', 'ホットケーキミックス', '牛乳', '卵'] },
-  { name: 'なすと豚ひき肉のスタミナ丼', ingredients: ['ご飯', 'なす', '豚ひき肉', '卵', 'ねぎ'] },
-  { name: '揚げなすと薬味のそうめん', ingredients: ['そうめん', 'なす', 'オクラ', 'みょうが', '大葉', 'ミニトマト'] },
-  { name: '豚の角煮丼', ingredients: ['豚の角煮', 'チンゲン菜', '卵', 'ご飯'] },
-  { name: '豚ニラチヂミ', ingredients: ['豚ひき肉', '豚肉', 'ニラ', 'キムチ', '小麦粉', '片栗粉', '卵'] },
-  { name: 'さんまの香味焼き', ingredients: ['さんま', '大葉', '大根', '米粉'] },
-  { name: '小松菜のポタージュ', ingredients: ['小松菜', '玉ねぎ', 'じゃがいも', '牛乳'] },
-  { name: 'カニカマと夏野菜のジュレ', ingredients: ['なす', 'ミニトマト', 'オクラ', 'コーン', 'カニカマ', '粉寒天'] },
-  { name: 'きのこのペペロンチーノ風', ingredients: ['しめじ', 'エリンギ', 'しいたけ', 'にんにく'] },
-  { name: '中華春雨サラダ', ingredients: ['春雨', 'きゅうり', 'ハム', '卵'] },
-  { name: 'ゴーヤのおひたし', ingredients: ['ゴーヤ'] },
-  { name: '枝豆とささみのおろし和え', ingredients: ['枝豆', '鶏ささみ', '大根'] },
-  { name: 'ひじきと黒豆の炊き込みご飯', ingredients: ['ひじき', '黒豆', '油揚げ', 'にんじん', '米'] },
-  { name: 'サンラータン', ingredients: ['チンゲン菜', 'にんじん', '豆腐', 'ねぎ', 'しいたけ', '卵'] },
-  { name: 'ピーマンとちくわの煮物', ingredients: ['ピーマン', 'にんじん', 'ちくわ'] },
-  { name: '鶏ひき肉のピーマン詰め', ingredients: ['ピーマン', '玉ねぎ', 'ねぎ', '鶏ひき肉', '卵'] },
-  { name: '牛肉とごぼうの卵とじ丼', ingredients: ['ごぼう', '牛肉', '卵', 'ご飯', '三つ葉'] },
-  { name: 'ミニトマトの冷製パスタ', ingredients: ['パスタ', 'ミニトマト', 'クレソン'] },
-  { name: '糸こんにゃくのチャプチェ風', ingredients: ['糸こんにゃく', '豚肉', 'キムチ', 'にんじん', 'もやし', 'ピーマン', 'キャベツ', 'たけのこ'] },
-  { name: '玉ねぎのステーキ', ingredients: ['玉ねぎ', 'ベーコン', 'にんにく', 'アスパラガス', 'ミニトマト'] },
-  { name: 'じゃがいものチーズガレット', ingredients: ['じゃがいも', 'ハム', 'ウインナー', 'チーズ'] },
-  { name: '夏野菜のラタトゥイユ', ingredients: ['なす', 'ズッキーニ', 'ピーマン', 'きゅうり', '玉ねぎ', 'トマト', 'にんにく'] },
-  { name: '釜玉うどん', ingredients: ['うどん', '卵', '韓国のり', 'ねぎ'] },
-  { name: '油揚げのピザ風', ingredients: ['油揚げ', 'チーズ', 'ミニトマト', 'ベーコン', 'なす'] },
-  { name: 'イカとトマトの大葉炒め', ingredients: ['イカ', 'トマト', '大葉'] },
-  { name: 'ホタテとほうれん草の炒め物', ingredients: ['ホタテ', 'ほうれん草', 'えのき', 'ねぎ'] },
-  { name: 'かぼちゃとオクラのホイル焼き', ingredients: ['かぼちゃ', 'オクラ', '玉ねぎ', 'トマト', 'ベーコン'] },
-  { name: '白菜と厚揚げの煮物', ingredients: ['白菜', '厚揚げ', '糸こんにゃく'] },
-  { name: '大豆とじゃがいもの青のり和え', ingredients: ['じゃがいも', '大豆', '小麦粉', '青のり'] },
-  { name: '甘酒フレンチトースト', ingredients: ['食パン', '卵', '甘酒'] },
-  { name: 'さば缶パスタ', ingredients: ['パスタ', 'さば味噌煮缶', 'にんにく', 'ねぎ', '大葉'] },
-  { name: '豚肉ともやしのキムチ風和え', ingredients: ['豚肉', 'もやし', 'ニラ'] },
-  { name: '鶏もも肉のもやし添え', ingredients: ['鶏もも肉', 'もやし', '水菜', 'きゅうり', 'トマト'] },
-  { name: 'ツナと玉ねぎの巾着', ingredients: ['玉ねぎ', 'ツナ', '油揚げ'] },
-  { name: 'さつまいもの春巻き', ingredients: ['さつまいも', '牛乳', '春巻きの皮'] },
-  { name: '白菜と豆腐のとろとろ煮', ingredients: ['白菜', '豆腐', 'カニカマ'] },
-  { name: '切り干し大根のナポリタン', ingredients: ['切り干し大根', '玉ねぎ', 'ピーマン', 'ベーコン', 'チーズ'] },
-  { name: '切り干し大根のツナサラダ', ingredients: ['切り干し大根', 'にんじん', 'ツナ', '枝豆'] },
-  { name: 'えびとブロッコリーのオイスター煮', ingredients: ['えび', 'ブロッコリー'] },
-  { name: 'オイルサーディンとブロッコリーのパスタ', ingredients: ['パスタ', 'ブロッコリー', 'パプリカ', 'オイルサーディン', 'にんにく'] },
-  { name: 'ツナの冷や汁風', ingredients: ['ツナ', 'きゅうり', '豆腐', 'みょうが', '大葉'] },
-  { name: '鶏むね肉となすのおろし和え', ingredients: ['鶏むね肉', 'なす'] },
-  { name: '豚のみそ漬け', ingredients: ['豚肉'] },
-  { name: 'ハムと玉ねぎのマリネ', ingredients: ['ハム', '玉ねぎ', 'ミニトマト'] },
-  { name: 'ブリの照り焼き', ingredients: ['ブリ', 'ねぎ', 'エリンギ', 'パプリカ', '小麦粉'] },
-  { name: 'もやしと小松菜のごま油和え', ingredients: ['もやし', '小松菜', 'キャベツ'] },
-  { name: 'なすとカニカマのマリネ', ingredients: ['なす', 'カニカマ'] },
-  { name: 'もやしともずくの和え物', ingredients: ['もやし', 'もずく酢', 'わかめ'] },
-  { name: '鶏むね肉のゆずこしょう焼き', ingredients: ['鶏むね肉'] },
-  { name: 'おから入りポテトサラダ', ingredients: ['じゃがいも', 'おからパウダー', 'にんじん', 'きゅうり', 'ハム'] },
-  { name: '肉だんごと小松菜のパスタ', ingredients: ['パスタ', '肉だんご', 'チーズ', '小松菜'] },
-  { name: '鶏ささみのオレンジマリネ', ingredients: ['鶏ささみ', '玉ねぎ', 'にんじん', 'ピーマン', 'オレンジ'] },
-  { name: 'ツナとミックス野菜のピラフ', ingredients: ['米', 'ミックスベジタブル', 'ツナ'] },
-  { name: 'まぐろとろろ丼', ingredients: ['ご飯', 'まぐろ', '大葉', 'みょうが', '長芋', '卵', 'ねぎ'] },
-  { name: 'しらすとほうれん草のバター炒め', ingredients: ['ほうれん草', 'しめじ', 'しらす'] },
-  { name: '春菊とツナのサラダ', ingredients: ['春菊', 'にんじん', '玉ねぎ', 'コーン', 'ツナ'] },
-  { name: 'ごぼうと小松菜の中華和え', ingredients: ['ごぼう', 'にんじん', '小松菜'] },
-  { name: '納豆の油揚げはさみ焼き', ingredients: ['油揚げ', '納豆', 'ねぎ', '長芋'] },
-  { name: '生姜とニラのうどん', ingredients: ['うどん', 'ニラ', 'しょうが'] },
-  { name: '鶏もも肉と春キャベツの和風炒め', ingredients: ['鶏もも肉', 'キャベツ'] },
-  { name: 'ブロッコリーのシーフード炒め', ingredients: ['ブロッコリー', 'シーフードミックス'] },
-  { name: 'もやしとパプリカのツナ和え', ingredients: ['もやし', 'ツナ', 'パプリカ'] },
-  { name: '大根とわかめのキムチ和え', ingredients: ['大根', 'わかめ'] },
-  { name: '豚肉の野菜きのこ巻き', ingredients: ['豚肉', 'にんじん', 'いんげん', 'エリンギ'] },
-  { name: 'しいたけのチーズ焼き', ingredients: ['しいたけ', 'チーズ', 'ねぎ'] },
-  { name: '枝豆と梅の炊き込みご飯', ingredients: ['米', '梅干し', '枝豆', 'しらす'] },
-  { name: 'あさりとしいたけの佃煮', ingredients: ['あさり', 'しいたけ', 'しょうが'] }
+  {
+    name: '豚肉とキャベツ炒め',
+    cookpadId: '27005912',
+    kcalPerServing: 390,
+    estimatedCalories: true,
+    minutes: 15,
+    amounts: {
+      '豚肉': [100, 'g'],
+      'キャベツ': [125, 'g']
+    }
+  },
+  {
+    name: '豚肉とキャベツの蒸し物',
+    cookpadId: '26844869',
+    kcalPerServing: 250,
+    estimatedCalories: true,
+    minutes: 15,
+    amounts: {
+      '豚肉': [100, 'g'],
+      'キャベツ': [100, 'g']
+    }
+  },
+  {
+    name: '卵焼き',
+    cookpadId: '27016312',
+    kcalPerServing: 125,
+    estimatedCalories: true,
+    minutes: 10,
+    amounts: {
+      '卵': [1.5, '個']
+    }
+  },
+  {
+    name: '豚肉ともやし炒め',
+    cookpadId: '27020864',
+    kcalPerServing: 295,
+    estimatedCalories: true,
+    minutes: 10,
+    amounts: {
+      '豚肉': [100, 'g'],
+      'もやし': [100, 'g']
+    }
+  },
+  {
+    name: '玉ねぎの卵炒め',
+    cookpadId: '26829055',
+    kcalPerServing: 235,
+    estimatedCalories: true,
+    minutes: 10,
+    amounts: {
+      '玉ねぎ': [210, 'g'],
+      '卵': [1, '個']
+    }
+  },
+  {
+    name: '小松菜とえのきの中華サラダ',
+    cookpadId: '17320108',
+    kcalPerServing: 33,
+    minutes: 10,
+    amounts: {
+      '小松菜': [70, 'g'],
+      'えのき': [15, 'g'],
+      'ミニトマト': [2, '個']
+    }
+  },
+  {
+    name: '蒸し鶏とキャベツのポン酢がけ',
+    cookpadId: '19545006',
+    kcalPerServing: 281,
+    minutes: 25,
+    amounts: {
+      '鶏むね肉': [0.5, '枚'],
+      'ねぎ': null,
+      'キャベツ': null
+    }
+  },
+  {
+    name: 'ミックス野菜のオムレツ',
+    cookpadId: '19624094',
+    kcalPerServing: 405,
+    minutes: 10,
+    amounts: {
+      'ミックスベジタブル': null,
+      '卵': [1.5, '個']
+    }
+  },
+  {
+    name: '豆腐パンケーキ',
+    cookpadId: '19695277',
+    kcalPerServing: 375,
+    minutes: 20,
+    amounts: {
+      '豆腐': [75, 'g'],
+      'ホットケーキミックス': [75, 'g'],
+      '牛乳': [25, 'ml'],
+      '卵': [0.5, '個']
+    }
+  },
+  {
+    name: 'なすと豚ひき肉のスタミナ丼',
+    cookpadId: '19815934',
+    kcalPerServing: 1261,
+    minutes: 20,
+    amounts: {
+      'ご飯': [300, 'g'],
+      'なす': [1, '本'],
+      '豚ひき肉': [200, 'g'],
+      '卵': [1, '個'],
+      'ねぎ': null
+    }
+  },
+  {
+    name: '揚げなすと薬味のそうめん',
+    cookpadId: '19827006',
+    kcalPerServing: 249,
+    minutes: 20,
+    amounts: {
+      'そうめん': [1, '束'],
+      'なす': [0.5, '本'],
+      'オクラ': [1, '本'],
+      'みょうが': [1, '個'],
+      '大葉': [2, '枚'],
+      'ミニトマト': [2, '個']
+    }
+  },
+  {
+    name: '豚の角煮丼',
+    cookpadId: '19916246',
+    kcalPerServing: 469,
+    minutes: 15,
+    amounts: {
+      '豚の角煮': [0.5, '袋'],
+      'チンゲン菜': [1, '束'],
+      '卵': [1, '個'],
+      'ご飯': null
+    }
+  },
+  {
+    name: '豚ニラチヂミ',
+    cookpadId: '19995067',
+    kcalPerServing: 591,
+    minutes: 20,
+    amounts: {
+      '豚ひき肉': [50, 'g'],
+      '豚肉': [40, 'g'],
+      'ニラ': [0.25, '束'],
+      'キムチ': [25, 'g'],
+      '小麦粉': [50, 'g'],
+      '片栗粉': [25, 'g'],
+      '卵': [0.5, '個']
+    }
+  },
+  {
+    name: 'さんまの香味焼き',
+    cookpadId: '20117681',
+    kcalPerServing: 317,
+    minutes: 20,
+    amounts: {
+      'さんま': [1, '尾'],
+      '大葉': [1.5, '枚'],
+      '大根': [2.5, '大さじ'],
+      '米粉': null
+    }
+  },
+  {
+    name: '小松菜のポタージュ',
+    cookpadId: '20168831',
+    kcalPerServing: 121,
+    minutes: 25,
+    amounts: {
+      '小松菜': [0.25, '束'],
+      '玉ねぎ': [0.125, '個'],
+      'じゃがいも': [0.25, '個'],
+      '牛乳': [75, 'ml']
+    }
+  },
+  {
+    name: 'カニカマと夏野菜のジュレ',
+    cookpadId: '20182306',
+    kcalPerServing: 29,
+    minutes: 60,
+    amounts: {
+      'なす': [0.25, '本'],
+      'ミニトマト': [2, '個'],
+      'オクラ': [1, '本'],
+      'コーン': [7.5, 'g'],
+      'カニカマ': [1, '本'],
+      '粉寒天': [0.75, 'g']
+    }
+  },
+  {
+    name: 'きのこのペペロンチーノ風',
+    cookpadId: '20182399',
+    kcalPerServing: 43,
+    minutes: 10,
+    amounts: {
+      'しめじ': [25, 'g'],
+      'エリンギ': [25, 'g'],
+      'しいたけ': [15, 'g'],
+      'にんにく': [0.25, '片']
+    }
+  },
+  {
+    name: '中華春雨サラダ',
+    cookpadId: '20209879',
+    kcalPerServing: 114,
+    minutes: 15,
+    amounts: {
+      '春雨': [10, 'g'],
+      'きゅうり': [0.25, '本'],
+      'ハム': [0.5, '枚'],
+      '卵': [0.25, '個']
+    }
+  },
+  {
+    name: 'ゴーヤのおひたし',
+    cookpadId: '20216671',
+    kcalPerServing: 18,
+    minutes: 10,
+    amounts: {
+      'ゴーヤ': [40, 'g']
+    }
+  },
+  {
+    name: '枝豆とささみのおろし和え',
+    cookpadId: '20252142',
+    kcalPerServing: 85,
+    minutes: 15,
+    amounts: {
+      '枝豆': [20, 'g'],
+      '鶏ささみ': [1, '本'],
+      '大根': null
+    }
+  },
+  {
+    name: 'ひじきと黒豆の炊き込みご飯',
+    cookpadId: '20548959',
+    kcalPerServing: 632,
+    minutes: 60,
+    amounts: {
+      'ひじき': [30, 'g'],
+      '黒豆': [50, 'g'],
+      '油揚げ': [20, 'g'],
+      'にんじん': [40, 'g'],
+      '米': [1, '合']
+    }
+  },
+  {
+    name: 'サンラータン',
+    cookpadId: '20604735',
+    kcalPerServing: 103,
+    minutes: 15,
+    amounts: {
+      'チンゲン菜': [0.25, '株'],
+      'にんじん': [0.125, '本'],
+      '豆腐': [0.25, '丁'],
+      'ねぎ': [0.25, '本'],
+      'しいたけ': [0.75, '個'],
+      '卵': [0.25, '個']
+    }
+  },
+  {
+    name: 'ピーマンとちくわの煮物',
+    cookpadId: '20642956',
+    kcalPerServing: 101,
+    minutes: 15,
+    amounts: {
+      'ピーマン': [3, '個'],
+      'にんじん': [0.25, '本'],
+      'ちくわ': [1, '本']
+    }
+  },
+  {
+    name: '鶏ひき肉のピーマン詰め',
+    cookpadId: '20643220',
+    kcalPerServing: 220,
+    minutes: 25,
+    amounts: {
+      'ピーマン': [2, '個'],
+      '玉ねぎ': [15, 'g'],
+      'ねぎ': [15, 'g'],
+      '鶏ひき肉': [60, 'g'],
+      '卵': [15, 'g']
+    }
+  },
+  {
+    name: '牛肉とごぼうの卵とじ丼',
+    cookpadId: '20731615',
+    kcalPerServing: 676,
+    minutes: 20,
+    amounts: {
+      'ごぼう': [15, 'g'],
+      '牛肉': [100, 'g'],
+      '卵': [1, '個'],
+      'ご飯': [1, '杯'],
+      '三つ葉': null
+    }
+  },
+  {
+    name: 'ミニトマトの冷製パスタ',
+    cookpadId: '20732282',
+    kcalPerServing: 507,
+    minutes: 20,
+    amounts: {
+      'パスタ': [100, 'g'],
+      'ミニトマト': [6, '個'],
+      'クレソン': [3, '本']
+    }
+  },
+  {
+    name: '糸こんにゃくのチャプチェ風',
+    cookpadId: '20755769',
+    kcalPerServing: 223,
+    minutes: 20,
+    amounts: {
+      '糸こんにゃく': [100, 'g'],
+      '豚肉': [50, 'g'],
+      'キムチ': [40, 'g'],
+      'にんじん': [30, 'g'],
+      'もやし': [25, 'g'],
+      'ピーマン': [0.5, '個'],
+      'キャベツ': [25, 'g'],
+      'たけのこ': [15, 'g']
+    }
+  },
+  {
+    name: '玉ねぎのステーキ',
+    cookpadId: '20759363',
+    kcalPerServing: 365,
+    minutes: 15,
+    amounts: {
+      '玉ねぎ': [1, '個'],
+      'ベーコン': [30, 'g'],
+      'にんにく': [1, '片'],
+      'アスパラガス': [2, '本'],
+      'ミニトマト': [3, '個']
+    }
+  },
+  {
+    name: 'じゃがいものチーズガレット',
+    cookpadId: '20895671',
+    kcalPerServing: 816,
+    minutes: 20,
+    amounts: {
+      'じゃがいも': [3, '個'],
+      'ハム': [4, '枚'],
+      'ウインナー': [3, '本'],
+      'チーズ': [70, 'g']
+    }
+  },
+  {
+    name: '夏野菜のラタトゥイユ',
+    cookpadId: '20930081',
+    kcalPerServing: 141,
+    minutes: 30,
+    amounts: {
+      'なす': [0.5, '本'],
+      'ズッキーニ': [0.25, '本'],
+      'ピーマン': [1, '個'],
+      'きゅうり': [0.5, '本'],
+      '玉ねぎ': [0.25, '個'],
+      'トマト': [0.5, '個'],
+      'にんにく': [0.5, '片']
+    }
+  },
+  {
+    name: '釜玉うどん',
+    cookpadId: '21019383',
+    kcalPerServing: 366,
+    minutes: 5,
+    amounts: {
+      'うどん': [1, '玉'],
+      '卵': [1, '個'],
+      '韓国のり': null,
+      'ねぎ': null
+    }
+  },
+  {
+    name: '油揚げのピザ風',
+    cookpadId: '21084465',
+    kcalPerServing: 241,
+    minutes: 15,
+    amounts: {
+      '油揚げ': [1, '枚'],
+      'チーズ': [20, 'g'],
+      'ミニトマト': [2, '個'],
+      'ベーコン': [7.5, 'g'],
+      'なす': [0.125, '個']
+    }
+  },
+  {
+    name: 'イカとトマトの大葉炒め',
+    cookpadId: '21212497',
+    kcalPerServing: 75,
+    minutes: 15,
+    amounts: {
+      'イカ': [0.25, '杯'],
+      'トマト': [0.5, '個'],
+      '大葉': [5, '枚']
+    }
+  },
+  {
+    name: 'ホタテとほうれん草の炒め物',
+    cookpadId: '21386821',
+    kcalPerServing: 155,
+    minutes: 15,
+    amounts: {
+      'ホタテ': [62.5, 'g'],
+      'ほうれん草': [50, 'g'],
+      'えのき': [25, 'g'],
+      'ねぎ': [2.5, 'g']
+    }
+  },
+  {
+    name: 'かぼちゃとオクラのホイル焼き',
+    cookpadId: '21450738',
+    kcalPerServing: 105,
+    minutes: 25,
+    amounts: {
+      'かぼちゃ': [27.5, 'g'],
+      'オクラ': [7.5, 'g'],
+      '玉ねぎ': [20, 'g'],
+      'トマト': [20, 'g'],
+      'ベーコン': [3.75, 'g']
+    }
+  },
+  {
+    name: '白菜と厚揚げの煮物',
+    cookpadId: '21452015',
+    kcalPerServing: 298,
+    minutes: 20,
+    amounts: {
+      '白菜': [200, 'g'],
+      '厚揚げ': [80, 'g'],
+      '糸こんにゃく': [80, 'g']
+    }
+  },
+  {
+    name: '大豆とじゃがいもの青のり和え',
+    cookpadId: '21508218',
+    kcalPerServing: 151,
+    minutes: 20,
+    amounts: {
+      'じゃがいも': [0.5, '個'],
+      '大豆': [35, 'g'],
+      '小麦粉': [0.5, '大さじ'],
+      '青のり': null
+    }
+  },
+  {
+    name: '甘酒フレンチトースト',
+    cookpadId: '21540713',
+    kcalPerServing: 465,
+    minutes: 20,
+    amounts: {
+      '食パン': [1, '枚'],
+      '卵': [1, '個'],
+      '甘酒': [80, 'ml']
+    }
+  },
+  {
+    name: 'さば缶パスタ',
+    cookpadId: '21562234',
+    kcalPerServing: 664,
+    minutes: 15,
+    amounts: {
+      'パスタ': [100, 'g'],
+      'さば味噌煮缶': [0.5, '缶'],
+      'にんにく': [0.5, '片'],
+      'ねぎ': [1, '本'],
+      '大葉': [5, '枚']
+    }
+  },
+  {
+    name: '豚肉ともやしのキムチ風和え',
+    cookpadId: '21581465',
+    kcalPerServing: 199,
+    minutes: 15,
+    amounts: {
+      '豚肉': [100, 'g'],
+      'もやし': [100, 'g'],
+      'ニラ': [0.5, '束']
+    }
+  },
+  {
+    name: '鶏もも肉のもやし添え',
+    cookpadId: '21583069',
+    kcalPerServing: 341,
+    minutes: 25,
+    amounts: {
+      '鶏もも肉': [125, 'g'],
+      'もやし': [100, 'g'],
+      '水菜': [0.5, '株'],
+      'きゅうり': [0.5, '本'],
+      'トマト': [0.5, '個']
+    }
+  },
+  {
+    name: 'ツナと玉ねぎの巾着',
+    cookpadId: '21618793',
+    kcalPerServing: 245,
+    minutes: 15,
+    amounts: {
+      '玉ねぎ': [0.25, '個'],
+      'ツナ': [25, 'g'],
+      '油揚げ': [1.5, '枚']
+    }
+  },
+  {
+    name: 'さつまいもの春巻き',
+    cookpadId: '21639284',
+    kcalPerServing: 337,
+    minutes: 25,
+    amounts: {
+      'さつまいも': [75, 'g'],
+      '牛乳': [15, 'ml'],
+      '春巻きの皮': [1, '枚']
+    }
+  },
+  {
+    name: '白菜と豆腐のとろとろ煮',
+    cookpadId: '21650952',
+    kcalPerServing: 95,
+    minutes: 15,
+    amounts: {
+      '白菜': [75, 'g'],
+      '豆腐': [0.25, '丁'],
+      'カニカマ': [1, '本']
+    }
+  },
+  {
+    name: '切り干し大根のナポリタン',
+    cookpadId: '21671531',
+    kcalPerServing: 156,
+    minutes: 25,
+    amounts: {
+      '切り干し大根': [15, 'g'],
+      '玉ねぎ': [50, 'g'],
+      'ピーマン': [25, 'g'],
+      'ベーコン': [20, 'g'],
+      'チーズ': [0.5, '大さじ']
+    }
+  },
+  {
+    name: '切り干し大根のツナサラダ',
+    cookpadId: '21671669',
+    kcalPerServing: 199,
+    minutes: 20,
+    amounts: {
+      '切り干し大根': [12, 'g'],
+      'にんじん': [3, 'g'],
+      'ツナ': [35, 'g'],
+      '枝豆': [15, 'g']
+    }
+  },
+  {
+    name: 'えびとブロッコリーのオイスター煮',
+    cookpadId: '21692164',
+    kcalPerServing: 75,
+    minutes: 10,
+    amounts: {
+      'えび': [50, 'g'],
+      'ブロッコリー': [0.25, '房']
+    }
+  },
+  {
+    name: 'オイルサーディンとブロッコリーのパスタ',
+    cookpadId: '21694344',
+    kcalPerServing: 503,
+    minutes: 20,
+    amounts: {
+      'パスタ': [100, 'g'],
+      'ブロッコリー': [100, 'g'],
+      'パプリカ': [0.25, '個'],
+      'オイルサーディン': [0.25, '缶'],
+      'にんにく': [0.5, '片']
+    }
+  },
+  {
+    name: 'ツナの冷や汁風',
+    cookpadId: '21694472',
+    kcalPerServing: 146,
+    minutes: 10,
+    amounts: {
+      'ツナ': [35, 'g'],
+      'きゅうり': [0.5, '本'],
+      '豆腐': [75, 'g'],
+      'みょうが': [1, '個'],
+      '大葉': [1, '枚']
+    }
+  },
+  {
+    name: '鶏むね肉となすのおろし和え',
+    cookpadId: '21695030',
+    kcalPerServing: 244,
+    minutes: 15,
+    amounts: {
+      '鶏むね肉': [50, 'g'],
+      'なす': [50, 'g'],
+      '大根': [50, 'g'],
+      'ねぎ': null
+    }
+  },
+  {
+    name: '豚のみそ漬け',
+    cookpadId: '21746981',
+    kcalPerServing: 286,
+    minutes: 45,
+    amounts: {
+      '豚肉': [100, 'g']
+    }
+  },
+  {
+    name: 'ハムと玉ねぎのマリネ',
+    cookpadId: '21748210',
+    kcalPerServing: 148,
+    minutes: 20,
+    amounts: {
+      'ハム': [37.5, 'g'],
+      '玉ねぎ': [0.0625, '個'],
+      'ミニトマト': [1, '個']
+    }
+  },
+  {
+    name: 'ブリの照り焼き',
+    cookpadId: '21858608',
+    kcalPerServing: 289,
+    minutes: 20,
+    amounts: {
+      'ブリ': [1, '切れ'],
+      'ねぎ': [6, 'cm'],
+      'エリンギ': [1, '本'],
+      'パプリカ': [0.125, '個'],
+      '小麦粉': [0.5, '大さじ']
+    }
+  },
+  {
+    name: 'もやしと小松菜のごま油和え',
+    cookpadId: '21859724',
+    kcalPerServing: 178,
+    minutes: 10,
+    amounts: {
+      'もやし': [100, 'g'],
+      '小松菜': [0.75, '株'],
+      'キャベツ': [50, 'g']
+    }
+  },
+  {
+    name: 'なすとカニカマのマリネ',
+    cookpadId: '22119696',
+    kcalPerServing: 41,
+    minutes: 20,
+    amounts: {
+      'なす': [50, 'g'],
+      'カニカマ': [10, 'g']
+    }
+  },
+  {
+    name: 'もやしともずくの和え物',
+    cookpadId: '22222307',
+    kcalPerServing: 32,
+    minutes: 10,
+    amounts: {
+      'もやし': [50, 'g'],
+      'もずく酢': [25, 'g'],
+      'わかめ': [1.5, 'g']
+    }
+  },
+  {
+    name: '鶏むね肉のゆずこしょう焼き',
+    cookpadId: '22266300',
+    kcalPerServing: 123,
+    minutes: 20,
+    amounts: {
+      '鶏むね肉': [80, 'g']
+    }
+  },
+  {
+    name: 'おから入りポテトサラダ',
+    cookpadId: '22288444',
+    kcalPerServing: 107,
+    minutes: 25,
+    amounts: {
+      'じゃがいも': [25, 'g'],
+      'おからパウダー': [5, 'g'],
+      'にんじん': [10, 'g'],
+      'きゅうり': [10, 'g'],
+      'ハム': [0.5, '枚']
+    }
+  },
+  {
+    name: '肉だんごと小松菜のパスタ',
+    cookpadId: '22554595',
+    kcalPerServing: 649,
+    minutes: 20,
+    amounts: {
+      'パスタ': [100, 'g'],
+      '肉だんご': [125, 'g'],
+      'チーズ': null,
+      '小松菜': [20, 'g']
+    }
+  },
+  {
+    name: '鶏ささみのオレンジマリネ',
+    cookpadId: '24602638',
+    kcalPerServing: 127,
+    minutes: 25,
+    amounts: {
+      '鶏ささみ': [27.5, 'g'],
+      '玉ねぎ': [0.125, '個'],
+      'にんじん': [1 / 6, '本'],
+      'ピーマン': [0.25, '個'],
+      'オレンジ': [0.25, '個']
+    }
+  },
+  {
+    name: 'ツナとミックス野菜のピラフ',
+    cookpadId: '23912293',
+    kcalPerServing: 323,
+    minutes: 60,
+    amounts: {
+      '米': [75, 'g'],
+      'ミックスベジタブル': [25, 'g'],
+      'ツナ': [0.5, '缶']
+    }
+  },
+  {
+    name: 'まぐろとろろ丼',
+    cookpadId: '24008957',
+    kcalPerServing: 733,
+    minutes: 15,
+    amounts: {
+      'ご飯': [150, 'g'],
+      'まぐろ': [100, 'g'],
+      '大葉': [2, '枚'],
+      'みょうが': [1, '本'],
+      '長芋': [100, 'g'],
+      '卵': [1, '個'],
+      'ねぎ': [10, 'g']
+    }
+  },
+  {
+    name: 'しらすとほうれん草のバター炒め',
+    cookpadId: '24057771',
+    kcalPerServing: 68,
+    minutes: 10,
+    amounts: {
+      'ほうれん草': [50, 'g'],
+      'しめじ': [25, 'g'],
+      'しらす': [10, 'g']
+    }
+  },
+  {
+    name: '春菊とツナのサラダ',
+    cookpadId: '24319429',
+    kcalPerServing: 79,
+    minutes: 10,
+    amounts: {
+      '春菊': [32, 'g'],
+      'にんじん': [8, 'g'],
+      '玉ねぎ': [8, 'g'],
+      'コーン': [16, 'g'],
+      'ツナ': [16, 'g']
+    }
+  },
+  {
+    name: 'ごぼうと小松菜の中華和え',
+    cookpadId: '24323853',
+    kcalPerServing: 40,
+    minutes: 15,
+    amounts: {
+      'ごぼう': [22, 'g'],
+      'にんじん': [22, 'g'],
+      '小松菜': [22, 'g']
+    }
+  },
+  {
+    name: '納豆の油揚げはさみ焼き',
+    cookpadId: '24357551',
+    kcalPerServing: 156,
+    minutes: 15,
+    amounts: {
+      '油揚げ': [0.5, '袋'],
+      '納豆': [1, 'パック'],
+      'ねぎ': null,
+      '長芋': [25, 'g']
+    }
+  },
+  {
+    name: '生姜とニラのうどん',
+    cookpadId: '24456647',
+    kcalPerServing: 299,
+    minutes: 10,
+    amounts: {
+      'うどん': [1, '玉'],
+      'ニラ': [0.25, '束'],
+      'しょうが': [1, '小さじ']
+    }
+  },
+  {
+    name: '鶏もも肉と春キャベツの和風炒め',
+    cookpadId: '24537919',
+    kcalPerServing: 254,
+    minutes: 15,
+    amounts: {
+      '鶏もも肉': [80, 'g'],
+      'キャベツ': [50, 'g']
+    }
+  },
+  {
+    name: 'ブロッコリーのシーフード炒め',
+    cookpadId: '24569548',
+    kcalPerServing: 129,
+    minutes: 10,
+    amounts: {
+      'ブロッコリー': [60, 'g'],
+      'シーフードミックス': [50, 'g']
+    }
+  },
+  {
+    name: 'もやしとパプリカのツナ和え',
+    cookpadId: '24569589',
+    kcalPerServing: 107,
+    minutes: 10,
+    amounts: {
+      'もやし': [25, 'g'],
+      'ツナ': [35, 'g'],
+      'パプリカ': [30, 'g']
+    }
+  },
+  {
+    name: '大根とわかめのキムチ和え',
+    cookpadId: '24569712',
+    kcalPerServing: 61,
+    minutes: 10,
+    amounts: {
+      '大根': [60, 'g'],
+      'わかめ': [2.5, 'g']
+    }
+  },
+  {
+    name: '豚肉の野菜きのこ巻き',
+    cookpadId: '24617696',
+    kcalPerServing: 405,
+    minutes: 25,
+    amounts: {
+      '豚肉': [90, 'g'],
+      'にんじん': [0.125, '本'],
+      'いんげん': [2, '本'],
+      'エリンギ': [1, '本']
+    }
+  },
+  {
+    name: 'しいたけのチーズ焼き',
+    cookpadId: '24772950',
+    kcalPerServing: 99,
+    minutes: 10,
+    amounts: {
+      'しいたけ': [2, '本'],
+      'チーズ': [20, 'g'],
+      'ねぎ': null
+    }
+  },
+  {
+    name: '枝豆と梅の炊き込みご飯',
+    cookpadId: '25618722',
+    kcalPerServing: 301,
+    minutes: 60,
+    amounts: {
+      '米': [75, 'g'],
+      '梅干し': [15, 'g'],
+      '枝豆': [15, 'g'],
+      'しらす': [10, 'g']
+    }
+  },
+  {
+    name: 'あさりとしいたけの佃煮',
+    cookpadId: '25830388',
+    kcalPerServing: 69,
+    minutes: 15,
+    amounts: {
+      'あさり': [20, 'g'],
+      'しいたけ': [2, '個'],
+      'しょうが': [5, 'g']
+    }
+  }
 ];
 
 // レシピにだけ登場する食材も選択できるようにする。
 const registeredNames = new Set(ingredients.map(item => item.name));
 for (const recipe of recipes) {
-  for (const name of recipe.ingredients) {
+  for (const name of Object.keys(recipe.amounts)) {
     if (registeredNames.has(name)) continue;
     ingredients.push({ name, quantity: null, unit: '' });
     registeredNames.add(name);
@@ -102,6 +915,7 @@ for (const recipe of recipes) {
 // 2. DOM参照：繰り返し取得せず、初回にまとめて取得する。
 const ingredientForm = document.getElementById('ingredient-form');
 const ingredientList = document.getElementById('ingredient-list');
+const servingsInput = document.getElementById('servings');
 const recipeResults = document.getElementById('recipe-results');
 const ingredientTemplate = document.getElementById('ingredient-template');
 const recipeTemplate = document.getElementById('recipe-template');
@@ -116,7 +930,7 @@ function searchRecipes(selectedIngredients) {
   }
 
   return recipes.filter(recipe =>
-    recipe.ingredients.every(ingredient => selected.has(ingredient))
+    Object.keys(recipe.amounts).every(ingredient => selected.has(ingredient))
   );
   
 }
@@ -187,7 +1001,66 @@ function renderIngredients() {
   ingredientList.replaceChildren(fragment);
 }
 
+// 小さい分母から探すと、2/4 は 1/2 のように約分して表示できる。
+function formatFraction(value) {
+  const whole = Math.floor(value);
+  const fraction = value - whole;
+
+  for (let denominator = 1; denominator <= 16; denominator++) {
+    const numerator = Math.round(fraction * denominator);
+    if (Math.abs(fraction - numerator / denominator) > 0.0005) continue;
+
+    if (numerator === 0) return String(whole);
+    if (numerator === denominator) return String(whole + 1);
+    const prefix = whole > 0 ? whole + 'と' : '';
+    return prefix + numerator + '/' + denominator;
+  }
+
+  // 簡単な分数で表せない場合は、無理に近似しない。
+  return String(Number(value.toFixed(2)));
+}
+
+function formatAmount(amount, servings) {
+  if (amount === null) return '適量';
+
+  const [quantity, unit] = amount;
+  const total = quantity * servings;
+  if (['g', 'ml', 'cm'].includes(unit)) {
+    return Number(total.toFixed(2)) + unit;
+  }
+
+  const value = formatFraction(total);
+  return unit === '大さじ' || unit === '小さじ' ? unit + value : value + unit;
+}
+
+function renderRecipeDetails(card, recipe, servings) {
+  const list = card.querySelector('.recipe-amounts');
+  for (const [name, amount] of Object.entries(recipe.amounts)) {
+    const item = document.createElement('li');
+    item.textContent = name + '：' + formatAmount(amount, servings);
+    list.append(item);
+  }
+
+  const prefix = recipe.estimatedCalories ? '推定 約' : '';
+  card.querySelector('.recipe-calories').textContent =
+    '1人分：' + prefix + recipe.kcalPerServing + ' kcal';
+  card.querySelector('.recipe-total-calories').textContent = servings > 1
+    ? servings + '人分の合計：' + prefix + recipe.kcalPerServing * servings + ' kcal'
+    : '';
+}
+
+// 人数だけを変えた場合は、開いている献立や検索結果を維持する。
+let displayedRecipes = [];
+function updateServings() {
+  const servings = servingsInput.validity.valid ? servingsInput.valueAsNumber : 1;
+  recipeResults.querySelectorAll('.recipe-card').forEach((card, index) => {
+    card.querySelector('.recipe-amounts').replaceChildren();
+    renderRecipeDetails(card, displayedRecipes[index], servings);
+  });
+}
+
 function renderRecipes(matchedRecipes) {
+  displayedRecipes = matchedRecipes;
   const fragment = document.createDocumentFragment();
 
   if (matchedRecipes.length === 0) {
@@ -200,12 +1073,15 @@ function renderRecipes(matchedRecipes) {
       const card = recipeTemplate.content.cloneNode(true);
       card.querySelector('.recipe-name').textContent = recipe.name;
       card.querySelector('.recipe-ingredients').textContent =
-        `必要な食材：${recipe.ingredients.join('、')}`;
+        `必要な食材：${Object.keys(recipe.amounts).join('、')}`;
+      card.querySelector('.recipe-time').textContent = '約' + recipe.minutes + '分';
+      card.querySelector('.recipe-info h4').textContent = '主な材料と分量（目安）';
       fragment.append(card);
     }
   }
 
   recipeResults.replaceChildren(fragment);
+  updateServings();
 }
 
 // 5. イベント処理：チェック変更時ではなく、ボタン押下時だけ検索する。
@@ -216,6 +1092,7 @@ function handleSearch(event) {
 
 // 6. 初期化：リロードのたびに全チェックを解除し、全献立を表示する。
 function initialize() {
+  servingsInput.addEventListener('input', updateServings);
   renderIngredients();
   renderRecipes(recipes);
   ingredientForm.addEventListener('submit', handleSearch);
