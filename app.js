@@ -1118,11 +1118,22 @@ function renderRecipeDetails(card, recipe, servings) {
 
 // 人数だけを変えた場合は、開いている献立や検索結果を維持する。
 let displayedRecipes = [];
+const servingsError = document.getElementById('servings-error');
+let lastValidServings = Number(servingsInput.defaultValue);
+
 function updateServings() {
-  const servings = servingsInput.validity.valid ? servingsInput.valueAsNumber : 1;
+  if (servingsInput.validity.valid) {
+    lastValidServings = servingsInput.valueAsNumber;
+    servingsInput.removeAttribute('aria-invalid');
+    servingsError.textContent = '';
+  } else {
+    servingsInput.setAttribute('aria-invalid', 'true');
+    servingsError.textContent = '人数は1〜20の整数で入力してください。現在は' + lastValidServings + '人分を表示しています。';
+  }
+
   recipeResults.querySelectorAll('.recipe-card').forEach((card, index) => {
     card.querySelector('.recipe-amounts').replaceChildren();
-    renderRecipeDetails(card, displayedRecipes[index], servings);
+    renderRecipeDetails(card, displayedRecipes[index], lastValidServings);
   });
 }
 
@@ -1286,6 +1297,11 @@ function handleSearch(event) {
 // 6. 初期化：リロードのたびに全チェックを解除し、全献立を表示する。
 function initialize() {
   servingsInput.addEventListener('input', updateServings);
+  servingsInput.addEventListener('invalid', event => {
+    event.preventDefault();
+    updateServings();
+    servingsInput.focus();
+  });
   renderIngredients();
   renderRecipes(recipes);
   ingredientForm.addEventListener('submit', handleSearch);
