@@ -1092,12 +1092,19 @@ function formatAmount(amount, servings) {
 
   const [quantity, unit] = amount;
   const total = quantity * servings;
+  // 微量の食材は小数第2位で丸めず、有効数字で計算誤差を抑える。
+  const spoon = unit === '大さじ' || unit === '小さじ';
+  if (total > 0 && total < 0.01) {
+    const small = Number(total.toPrecision(12));
+    return spoon ? unit + small : small + unit;
+  }
+
   if (['g', 'ml', 'cm'].includes(unit)) {
     return Number(total.toFixed(2)) + unit;
   }
 
   const value = formatFraction(total);
-  return unit === '大さじ' || unit === '小さじ' ? unit + value : value + unit;
+  return spoon ? unit + value : value + unit;
 }
 
 function renderRecipeDetails(card, recipe, servings) {
