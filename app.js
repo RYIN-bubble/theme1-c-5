@@ -977,8 +977,29 @@ function clearDetailsErrors() {
   }
 }
 
+// UTCの日付ではなく、利用者の端末での今日を上限にする。
+function updatePurchaseLimit() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  detailsForm.elements.purchasedOn.max = [now.getFullYear(), month, day].join('-');
+}
+
+function isValidStockAmount(value) {
+  if (!value || value === '適量') return true;
+
+  // 数量と単位は別々に検証する。単位だけの入力やゼロ除算は認めない。
+  const match = value.match(/^(半|\d+\s*\/\s*\d+|\d*\.\d+|\d+)\s*([a-zA-Z一-龯ァ-ヶー]*)$/u);
+  if (!match) return false;
+  const [, quantity, unit] = match;
+  if (unit && !stockUnits.has(unit.toLowerCase())) return false;
+  if (quantity === '半') return Boolean(unit);
+  return Number.isFinite(parseAmount(quantity));
+}
+
 function validateDetails() {
   clearDetailsErrors();
+  updatePurchaseLimit();
   if (!nameInput.disabled) {
     const name = normalizeIngredientName(nameInput.value);
     if (!name) {
@@ -989,8 +1010,11 @@ function validateDetails() {
   }
 
   const amount = detailsForm.elements.amount;
-  if (/\p{Script=Hiragana}/u.test(amount.value.normalize('NFKC'))) {
+  const value = amount.value.normalize('NFKC').trim();
+  if (/\p{Script=Hiragana}/u.test(value)) {
     setFieldError(amount, '残量・分量にひらがなは使用できません。例：200g、2個、半玉');
+  } else if (!isValidStockAmount(value)) {
+    setFieldError(amount, '残量・分量は0以上の数と単位で入力してください。例：200g、1/2玉、半玉');
   }
 
   // 空欄を飛ばし、それまでに入力した最も遅い日付と比べる。同日は許可する。
@@ -998,6 +1022,8 @@ function validateDetails() {
   for (const [field, label] of dateFields) {
     if (field.validity.badInput) {
       setFieldError(field, label + 'を正しく入力してください');
+    } else if (field.validity.rangeOverflow) {
+      setFieldError(field, '購入日は今日以前の日付を選択してください');
     } else if (field.value) {
       if (latest && field.valueAsNumber < latest.time) {
         setFieldError(field, label + 'は' + latest.label + 'と同じ日か、それより後にしてください');
@@ -1023,10 +1049,13 @@ detailsForm.addEventListener('input', ({ target }) => {
   }
 });
 
+detailsForm.elements.purchasedOn.addEventListener('focus', updatePurchaseLimit);
+
 function openDetails(ingredient = null, quantityLabel = null) {
   const adding = ingredient === null;
   const fields = detailsForm.elements;
   detailsForm.reset();
+  updatePurchaseLimit();
   clearDetailsErrors();
   nameField.hidden = !adding;
   nameInput.disabled = !adding;
@@ -1250,6 +1279,12 @@ const recipeError = document.getElementById('recipe-error');
 const rowTemplate = document.getElementById('recipe-row-template');
 const units = ['g', 'ml', '個', '本', '枚', '袋', '束', '玉', '株', '丁', '缶', '片',
   '切れ', '尾', '杯', '房', 'パック', '合', 'cm', '大さじ', '小さじ', '適量'];
+
+const stockUnits = new Set([
+  ...units.filter(unit => unit !== '適量' && !/\p{Script=Hiragana}/u.test(unit)),
+  'kg', 'mg', 'l', 'dl', 'cc', 'グラム', 'キロ', 'リットル', 'ミリリットル',
+  '箱', '瓶', '粒', '人前', '食', 'カップ', '匹', '切', '斤', '膳', '皿'
+]);
 
 let editingRecipe = null;
 
