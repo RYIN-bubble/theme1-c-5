@@ -309,9 +309,9 @@ legend {
   cursor: pointer;
 }
 #add-recipe:hover, #register-ingredient:hover, #add-ingredient:hover { background: #eee8fa; }
-#name-error { color: #a12a36; font-size: 0.875rem; }
-#name-error:empty { display: none; }
-#details-form input[aria-invalid="true"] { border-color: #a12a36; }
+#details-form [role="alert"] { color: #a12a36; font-size: 0.875rem; }
+#details-form [role="alert"]:empty { display: none; }
+#details-form input[aria-invalid="true"] { border-color: #a12a36; outline: 2px solid #a12a36; }
 .ingredient-name { overflow-wrap: anywhere; }
 
 #add-recipe { margin: 0 0 16px; }

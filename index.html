@@ -128,7 +128,7 @@
 
   <!-- 食材の詳細入力画面 -->
   <dialog id="details-dialog" aria-labelledby="details-title">
-    <form id="details-form">
+    <form id="details-form" novalidate>
       <h2 id="details-title"></h2>
 
       <div id="name-field" hidden>
@@ -144,24 +144,29 @@
         <input
           type="text"
           name="amount"
+          aria-describedby="amount-error"
           placeholder="例：200g、半玉"
           autofocus
         >
-      </label>
-
-      <label>
-        賞味期限
-        <input type="date" name="bestBefore">
-      </label>
-
-      <label>
-        消費期限
-        <input type="date" name="useBy">
+        <span id="amount-error" role="alert"></span>
       </label>
 
       <label>
         購入日
-        <input type="date" name="purchasedOn">
+        <input type="date" name="purchasedOn" aria-describedby="purchasedOn-error">
+        <span id="purchasedOn-error" role="alert"></span>
+      </label>
+
+      <label>
+        賞味期限
+        <input type="date" name="bestBefore" aria-describedby="bestBefore-error">
+        <span id="bestBefore-error" role="alert"></span>
+      </label>
+
+      <label>
+        消費期限
+        <input type="date" name="useBy" aria-describedby="useBy-error">
+        <span id="useBy-error" role="alert"></span>
       </label>
 
       <div class="details-actions">
