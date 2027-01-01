@@ -957,34 +957,77 @@ function normalizeIngredientName(text) {
 
 const nameField = document.getElementById('name-field');
 const nameInput = detailsForm.elements.ingredientName;
-const nameError = document.getElementById('name-error');
 const ingredientSearch = document.getElementById('ingredient-search');
+const dateFields = [
+  [detailsForm.elements.purchasedOn, '購入日'],
+  [detailsForm.elements.bestBefore, '賞味期限'],
+  [detailsForm.elements.useBy, '消費期限']
+];
 
-function clearNameError() {
-  nameError.textContent = '';
-  nameInput.removeAttribute('aria-invalid');
+function setFieldError(field, message) {
+  const error = document.getElementById(field.getAttribute('aria-describedby'));
+  error.textContent = message;
+  if (message) field.setAttribute('aria-invalid', 'true');
+  else field.removeAttribute('aria-invalid');
 }
 
-function validateIngredientName() {
-  const name = normalizeIngredientName(nameInput.value);
-  if (!name) {
-    nameError.textContent = '食材名を入力してください';
-  } else if (ingredients.some(item => normalizeIngredientName(item.name) === name)) {
-    nameError.textContent = '同じ食材名が既に存在します';
-  } else {
-    return true;
+function clearDetailsErrors() {
+  for (const field of detailsForm.querySelectorAll('[aria-invalid="true"]')) {
+    setFieldError(field, '');
+  }
+}
+
+function validateDetails() {
+  clearDetailsErrors();
+  if (!nameInput.disabled) {
+    const name = normalizeIngredientName(nameInput.value);
+    if (!name) {
+      setFieldError(nameInput, '食材名を入力してください');
+    } else if (ingredients.some(item => normalizeIngredientName(item.name) === name)) {
+      setFieldError(nameInput, '同じ食材名が既に存在します');
+    }
   }
 
-  nameInput.setAttribute('aria-invalid', 'true');
-  nameInput.focus();
-  return false;
+  const amount = detailsForm.elements.amount;
+  if (/\p{Script=Hiragana}/u.test(amount.value.normalize('NFKC'))) {
+    setFieldError(amount, '残量・分量にひらがなは使用できません。例：200g、2個、半玉');
+  }
+
+  // 空欄を飛ばし、それまでに入力した最も遅い日付と比べる。同日は許可する。
+  let latest;
+  for (const [field, label] of dateFields) {
+    if (field.validity.badInput) {
+      setFieldError(field, label + 'を正しく入力してください');
+    } else if (field.value) {
+      if (latest && field.valueAsNumber < latest.time) {
+        setFieldError(field, label + 'は' + latest.label + 'と同じ日か、それより後にしてください');
+      } else {
+        latest = { time: field.valueAsNumber, label };
+      }
+    }
+  }
+
+  const firstError = detailsForm.querySelector('[aria-invalid="true"]');
+  if (firstError) {
+    firstError.focus();
+    firstError.scrollIntoView({ block: 'center' });
+  }
+  return !firstError;
 }
+
+detailsForm.addEventListener('input', ({ target }) => {
+  if (target.type === 'date') {
+    for (const [field] of dateFields) setFieldError(field, '');
+  } else if (target.hasAttribute('aria-invalid')) {
+    setFieldError(target, '');
+  }
+});
 
 function openDetails(ingredient = null, quantityLabel = null) {
   const adding = ingredient === null;
   const fields = detailsForm.elements;
   detailsForm.reset();
-  clearNameError();
+  clearDetailsErrors();
   nameField.hidden = !adding;
   nameInput.disabled = !adding;
   detailsTitle.textContent = adding ? '食材を追加' : ingredient.name + 'の詳細';
@@ -1000,7 +1043,7 @@ function openDetails(ingredient = null, quantityLabel = null) {
 
   detailsForm.onsubmit = event => {
     event.preventDefault();
-    if (adding && !validateIngredientName()) return;
+    if (!validateDetails()) return;
 
     const details = {
       quantity: fields.amount.value.trim() || null,
@@ -1024,7 +1067,6 @@ function openDetails(ingredient = null, quantityLabel = null) {
   if (adding) nameInput.focus();
 }
 
-nameInput.addEventListener('input', clearNameError);
 document.getElementById('add-ingredient').addEventListener('click', () => openDetails());
 document.getElementById('cancel-details').addEventListener('click', () => detailsDialog.close());
 
