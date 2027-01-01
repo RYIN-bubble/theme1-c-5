@@ -135,6 +135,23 @@ legend {
   min-width: 0;
   cursor: pointer;
 }
+.ingredient-option[data-expired="bestBefore"] {
+  background: #fff1d6;
+  border-color: #d88a22;
+  --expiry-color: #854000;
+}
+.ingredient-option[data-expired="useBy"] {
+  background: #ffe6e6;
+  border-color: #cb4855;
+  --expiry-color: #a01829;
+}
+.expiry-label:not(:empty) {
+  display: block;
+  margin-top: 3px;
+  color: var(--expiry-color);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
 .ingredient-option:hover {
   border-color: var(--color-purple);
   color: var(--color-purple);

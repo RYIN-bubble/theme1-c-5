@@ -1088,6 +1088,7 @@ function openDetails(ingredient = null, quantityLabel = null) {
     } else {
       Object.assign(ingredient, details);
       quantityLabel.textContent = ingredient.quantity ?? '未設定';
+      updateExpiry(quantityLabel.closest('.ingredient-option'));
     }
     detailsDialog.close();
   };
@@ -1133,8 +1134,44 @@ function renderSelection() {
 ingredientList.addEventListener('change', renderSelection);
 new MutationObserver(renderSelection).observe(ingredientList, { childList: true });
 
+const ingredientByRow = new WeakMap();
+
+function updateExpiry(row, now = new Date()) {
+  const { bestBefore, useBy } = ingredientByRow.get(row);
+  const label = row.querySelector('.expiry-label');
+  // 日付欄は YYYY-MM-DD。端末の現地日付で、期限の翌日から表示する。
+  const today = now.toLocaleDateString('sv-SE');
+  if (useBy && useBy < today) {
+    row.dataset.expired = 'useBy';
+    label.textContent = '消費期限切れ';
+  } else if (bestBefore && bestBefore < today) {
+    row.dataset.expired = 'bestBefore';
+    label.textContent = '賞味期限切れ';
+  } else {
+    delete row.dataset.expired;
+    label.textContent = '';
+  }
+}
+
+// 日付が変わったときも、チェック状態や検索条件を保って表示だけ更新する。
+let expiryTimer;
+function refreshExpiry() {
+  clearTimeout(expiryTimer);
+  const now = new Date();
+  ingredientList.querySelectorAll('.ingredient-option').forEach(row => updateExpiry(row, now));
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  expiryTimer = setTimeout(refreshExpiry, midnight - now);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshExpiry();
+});
+
 function createIngredientRow(ingredient) {
   const item = ingredientTemplate.content.cloneNode(true);
+  const row = item.querySelector('.ingredient-option');
+  ingredientByRow.set(row, ingredient);
+  updateExpiry(row);
   const checkbox = item.querySelector('input');
   checkbox.value = ingredient.name;
   checkbox.checked = false;
@@ -1608,6 +1645,7 @@ function initialize() {
     servingsInput.focus();
   });
   renderIngredients();
+  refreshExpiry();
   renderRecipes(recipes);
   ingredientForm.addEventListener('submit', handleSearch);
 }
